@@ -34,6 +34,16 @@ static void socket_path(struct sockaddr_un *a)
         snprintf(a->sun_path, sizeof a->sun_path, "/tmp/nomadys-pdf-%d.sock", (int)getuid());
 }
 
+/* Connected: is whoever answers this user's own npdf? The socket is looked for
+ * by name, and with no XDG_RUNTIME_DIR the name is in /tmp, where another user
+ * could have made one first. (The server asks the same of its clients.) */
+static bool peer_is_me(int fd)
+{
+    struct ucred cred;
+    socklen_t len = sizeof cred;
+    return getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) == 0 && cred.uid == geteuid();
+}
+
 bool ipc_send(const char *msg)
 {
     struct sockaddr_un a;
@@ -41,7 +51,7 @@ bool ipc_send(const char *msg)
     int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0)
         return false;
-    bool ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0;
+    bool ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0 && peer_is_me(fd);
     size_t n = strlen(msg);
     ok = ok && write(fd, msg, n) == (ssize_t)n;
     close(fd);
@@ -58,7 +68,7 @@ bool ipc_send_wait(const char *msg)
     if (fd < 0)
         return false;
     size_t n = strlen(msg);
-    bool ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0 && write(fd, msg, n) == (ssize_t)n;
+    bool ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0 && peer_is_me(fd) && write(fd, msg, n) == (ssize_t)n;
     if (ok) {
         shutdown(fd, SHUT_WR);
         struct pollfd p = {fd, POLLIN, 0};

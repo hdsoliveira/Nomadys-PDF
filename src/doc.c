@@ -498,16 +498,63 @@ int doc_run_timers(Doc *d, uint64_t now)
 }
 
 /* ---------- saving ---------- */
+#define DELETED_KEY "NomadysDeleted" /* what soft-deleted annotations carry (annot.c) */
 typedef struct {
     FPDF_FILEWRITE base;
     int fd;
     bool failed;
+    bool deleted;                       /* the key went by: the file holds deleted annotations */
+    char tail[2 * sizeof DELETED_KEY];  /* the end of the last block, for a key cut in two */
+    size_t ntail;
 } FdWriter;
+
+static void scan_deleted(FdWriter *w, const char *p, unsigned long size)
+{
+    const size_t k = sizeof DELETED_KEY - 1;
+    if (w->deleted)
+        return;
+    char join[2 * sizeof DELETED_KEY];
+    size_t head = size < k - 1 ? size : k - 1;
+    memcpy(join, w->tail, w->ntail);
+    memcpy(join + w->ntail, p, head);
+    if (memmem(p, size, DELETED_KEY, k) || memmem(join, w->ntail + head, DELETED_KEY, k)) {
+        w->deleted = true;
+        return;
+    }
+    if (size >= k - 1) {
+        memcpy(w->tail, p + size - (k - 1), k - 1);
+        w->ntail = k - 1;
+    } else {
+        memcpy(w->tail + w->ntail, p, size);
+        w->ntail += size;
+        if (w->ntail > k - 1) {
+            memmove(w->tail, w->tail + w->ntail - (k - 1), k - 1);
+            w->ntail = k - 1;
+        }
+    }
+}
+
+/* The file just written holds annotations the user deleted (they are only hidden,
+ * for undo): reads it back and writes it again without them. A document read from
+ * a file saves only what is reachable, so removing the annotation is enough. */
+static bool rewrite_without_deleted(int fd, const char *file, const char *password, FdWriter *w)
+{
+    FPDF_DOCUMENT c = FPDF_LoadDocument(file, password);
+    if (!c)
+        return false;
+    pdf_strip_deleted(c);
+    bool ok = ftruncate(fd, 0) == 0 && lseek(fd, 0, SEEK_SET) == 0;
+    w->failed = false;
+    ok = ok && FPDF_SaveAsCopy(c, &w->base, FPDF_NO_INCREMENTAL) && !w->failed;
+    FPDF_CloseDocument(c);
+    return ok;
+}
 
 static int write_block(FPDF_FILEWRITE *self, const void *data, unsigned long size)
 {
     FdWriter *w = (FdWriter *)self;
     const char *p = data;
+    scan_deleted(w, p, size);
     while (size && !w->failed) {
         ssize_t n = write(w->fd, p, size);
         if (n < 0 && errno == EINTR)
@@ -523,7 +570,7 @@ static int write_block(FPDF_FILEWRITE *self, const void *data, unsigned long siz
 }
 
 /* A whole PDF to path, through a temporary file (snapshots, extracted pages). */
-bool pdf_write(FPDF_DOCUMENT pdf, const char *path, char *err, size_t errlen)
+bool pdf_write(FPDF_DOCUMENT pdf, const char *path, bool scrub, char *err, size_t errlen)
 {
     size_t n = strlen(path) + 32;
     char *tmp = xmalloc(n);
@@ -534,8 +581,10 @@ bool pdf_write(FPDF_DOCUMENT pdf, const char *path, char *err, size_t errlen)
         free(tmp);
         return false;
     }
-    FdWriter w = {{1, write_block}, fd, false};
+    FdWriter w = {.base = {1, write_block}, .fd = fd};
     bool ok = FPDF_SaveAsCopy(pdf, &w.base, FPDF_NO_INCREMENTAL) && !w.failed;
+    if (ok && scrub && w.deleted)
+        ok = rewrite_without_deleted(fd, tmp, NULL, &w);
     ok = (close(fd) == 0) && ok;
     if (ok && rename(tmp, path) != 0)
         ok = false;
@@ -564,13 +613,16 @@ static bool write_to(Doc *d, const char *path, char *err, size_t errlen)
     struct stat st;
     if (stat(d->path, &st) == 0)
         fchmod(fd, st.st_mode & 07777);
-    FdWriter w = {{1, write_block}, fd, false};
+    FdWriter w = {.base = {1, write_block}, .fd = fd};
     /* A full rewrite keeps the file compact: an incremental save appends
      * every object PDFium has loaded (the page's photos included), so each
      * save made big papers tens of MB larger. Signed PDFs stay incremental,
      * since rewriting them would break the signature. */
     int mode = FPDF_GetSignatureCount(d->pdf) > 0 ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL;
     bool ok = FPDF_SaveAsCopy(d->pdf, &w.base, mode) && !w.failed;
+    /* a signed PDF is only appended to: rewriting it would break the signature */
+    if (ok && w.deleted && mode == FPDF_NO_INCREMENTAL)
+        ok = rewrite_without_deleted(fd, tmp, d->password, &w);
     ok = ok && pdf_link_replies(fd, d->replies, d->nreplies); /* the /IRT PDFium cannot write */
     ok = ok && fsync(fd) == 0;
     ok = (close(fd) == 0) && ok;

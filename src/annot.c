@@ -526,6 +526,27 @@ void doc_purge_deleted(Doc *d)
     doc_undo_clear(d);
 }
 
+/* Removes every annotation marked deleted from a document read back from a
+ * file. Used on a copy being written: such a document saves only what is
+ * still reachable, so the deleted text and images do not travel in the copy. */
+void pdf_strip_deleted(FPDF_DOCUMENT pdf)
+{
+    for (int k = 0, n = FPDF_GetPageCount(pdf); k < n; k++) {
+        FPDF_PAGE p = FPDF_LoadPage(pdf, k);
+        for (int i = p ? FPDFPage_GetAnnotCount(p) - 1 : -1; i >= 0; i--) {
+            FPDF_ANNOTATION a = FPDFPage_GetAnnot(p, i);
+            char mark[8];
+            bool gone = a && get_string(a, "NomadysDeleted", mark, sizeof mark) && mark[0] == '1';
+            if (a)
+                FPDFPage_CloseAnnot(a);
+            if (gone)
+                FPDFPage_RemoveAnnot(p, i);
+        }
+        if (p)
+            FPDF_ClosePage(p);
+    }
+}
+
 /* Colour, author and comment shared by every note we create. */
 /* keep_name: the /NM of the annotation this one replaces (a move), which is
  * not a new change; NULL for a new annotation, recorded for undo. */
@@ -946,7 +967,7 @@ bool note_image_pixels(Doc *d, int page, int annot, int side, uint8_t **bgra, in
     uint8_t *out = xmalloc((size_t)ow * oh * 4);
     for (int y = 0; y < oh; y++)
         for (int x = 0; x < ow; x++) {
-            const uint8_t *q = px + (size_t)(y * bh / oh) * stride + 4 * (size_t)(x * bw / ow);
+            const uint8_t *q = px + (size_t)((int64_t)y * bh / oh) * stride + 4 * (size_t)((int64_t)x * bw / ow);
             uint8_t *o4 = out + ((size_t)y * ow + x) * 4;
             o4[0] = q[0], o4[1] = q[1], o4[2] = q[2], o4[3] = alpha ? q[3] : 255;
         }

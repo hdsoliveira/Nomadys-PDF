@@ -33,7 +33,7 @@
  * decoded images (a 24 Mpixel photo is ~70 MB), so few, least recently used
  * first. Rendered pages stay as textures (render.c). */
 #define LOADED_PAGE_CAP 8
-#define NOMADYS_VERSION "0.8.0"
+#define NOMADYS_VERSION "0.8.1"
 #define NOMADYS_AUTHOR "Hugo Oliveira"
 #define NOMADYS_CONTACT "nomadys-pdf@mailbox.org"
 #define NOMADYS_URL "github.com/hdsoliveira/Nomadys-PDF"
@@ -366,6 +366,7 @@ int note_of_annot(Doc *d, int page, int annot);           /* note index, or -1 *
 const char *doc_undo(Doc *d, bool redo, int *page);       /* what was undone, NULL if nothing */
 void doc_undo_clear(Doc *d);
 void doc_purge_deleted(Doc *d);                           /* closing: hidden deletions go */
+void pdf_strip_deleted(FPDF_DOCUMENT pdf);                /* a copy being written: hidden deletions go */
 int undo_group_begin(Doc *d);
 void undo_group_end(Doc *d);
 void undo_forms(Doc *d, int page, char *snapshot); /* a saved form was filled in: the document before, for u */
@@ -383,7 +384,7 @@ void pages_insert(Window *w, Doc *d, const char *path, int after);
 bool pages_parse_range(const char *s, int npages, int *first, int *last); /* "3-7" */
 void pages_default_name(Doc *d, const bool *pick, char *out, size_t cap);
 bool doc_replace_pdf(Doc *d, const char *path);
-bool pdf_write(FPDF_DOCUMENT pdf, const char *path, char *err, size_t errlen);
+bool pdf_write(FPDF_DOCUMENT pdf, const char *path, bool scrub, char *err, size_t errlen);
 typedef struct { int added, already, skipped, first_page; bool pages_differ; } MergeResult;
 bool doc_merge(Doc *d, const char *path, MergeResult *res, char *err, size_t cap);
 void undo_edit(Doc *d, int page, int annot, PRect before, PRect after, const ImageView *vbefore, const ImageView *vafter);
@@ -1012,6 +1013,8 @@ SDL_Surface *image_surface(const unsigned char *data, size_t len);
 
 /* export.c */
 int export_write(Doc *d, FILE *f, int *ncomments, const NoteFilter *only); /* Markdown; returns highlights */
+FILE *export_sink(char **buf, size_t *len);                /* standard output, cleaned if it is a terminal */
+void export_sink_close(FILE *f, char **buf, size_t *len);
 int response_write(Doc *d, FILE *f, int *answered);         /* the reply to the reviewers; returns points */
 void response_letter(Window *w, View *v, const char *arg, bool force);
 

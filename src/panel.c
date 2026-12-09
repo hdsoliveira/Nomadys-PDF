@@ -215,7 +215,8 @@ static void build_contents(Window *w, Doc *d, FPDF_BOOKMARK parent, int depth, i
         FPDF_DEST dest = FPDFBookmark_GetDest(d->pdf, b);
         if (!dest && FPDFBookmark_GetAction(b))
             dest = FPDFAction_GetDest(d->pdf, FPDFBookmark_GetAction(b));
-        it->pos.page = it->page = dest ? FPDFDest_GetDestPageIndex(d->pdf, dest) : -1;
+        int pg = dest ? FPDFDest_GetDestPageIndex(d->pdf, dest) : -1;
+        it->pos.page = it->page = doc_page_ok(d, pg) ? pg : -1;
         FPDF_BOOL hx, hy, hz;
         FS_FLOAT x, y, z;
         if (it->page >= 0 && FPDFDest_GetLocationInPage(dest, &hx, &hy, &hz, &x, &y, &z) && hy)

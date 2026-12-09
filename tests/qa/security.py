@@ -9,8 +9,11 @@ fails shows its marker and does nothing else.
   latex       a formula in a comment must not read other files (it is typeset by pdflatex)
   sandbox     the indexing process is shut in: no network, no new programs, no writing outside
   socket      the socket the LaTeX editor talks to is for the owner only
+  deleted     a note deleted in the program must not travel in the copy that is saved
+  terminal    text from a PDF must not carry control codes to the terminal of --export
+  outline     a bookmark that points to a page the PDF does not have must not crash
 """
-import glob, os, re, shutil, stat, subprocess, sys
+import glob, os, pty, re, shutil, stat, subprocess, sys
 
 repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 work = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '/tmp/nomadys-security')
@@ -156,11 +159,73 @@ def socket_is_private():
     assert mode & 0o077 == 0, f'others can reach the socket (mode {oct(mode)})'
 
 
+def deleted_notes_do_not_travel():
+    d, env = setup('deleted-notes')
+    # a free text with a word in it, deleted, then saved as a copy (and one that is kept, as the control)
+    box = '<C-v>jjjjjjjjjTSECRETWORD<Esc><Esc>'
+    run(d, env, box + 'x:w gone.pdf<Enter><wait:300>q')
+    shutil.copy(f'{repo}/tests/sample.pdf', f'{d}/in.pdf')
+    run(d, env, box + ':w kept.pdf<Enter><wait:300>q')
+    assert b'SECRETWORD' in open(f'{d}/kept.pdf', 'rb').read(), 'the control lost its note'
+    gone = open(f'{d}/gone.pdf', 'rb').read()
+    assert b'SECRETWORD' not in gone and b'NomadysDeleted' not in gone, 'a deleted note is in the saved copy'
+    out = subprocess.run([binary, '--export', f'{d}/gone.pdf'], env=env, stdout=subprocess.PIPE, timeout=60)
+    assert out.returncode == 0, 'the copy does not open'
+
+
+def terminal_gets_no_control_codes():
+    d, env = setup('terminal')
+    # a comment with BEL and a C1 CSI (U+009B) in it, as UTF-16 in the annotation
+    pdf = (b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+           b'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Annots[4 0 R]>>endobj\n'
+           b'4 0 obj<</Type/Annot/Subtype/Highlight/Rect[10 10 100 30]/QuadPoints[10 30 100 30 10 10 100 10]'
+           b'/C[1 1 0]/Contents<FEFF00680069009B0032004A00070078>>>endobj\ntrailer<</Root 1 0 R/Size 5>>\n%%EOF\n')
+    open(f'{d}/esc.pdf', 'wb').write(pdf)
+    piped = subprocess.run([binary, '--export', f'{d}/esc.pdf'], env=env, stdout=subprocess.PIPE, timeout=60).stdout
+    assert b'\x07' in piped and b'\xc2\x9b' in piped, 'the control file does not carry the codes (test is void)'
+    master, slave = pty.openpty()
+    p = subprocess.Popen([binary, '--export', f'{d}/esc.pdf'], env=env, stdout=slave, stderr=subprocess.DEVNULL)
+    p.wait(60)
+    os.close(slave)
+    tty = b''
+    try:
+        while True:
+            chunk = os.read(master, 4096)
+            if not chunk:
+                break
+            tty += chunk
+    except OSError:
+        pass
+    os.close(master)
+    assert b'hi' in tty, f'nothing came to the terminal: {tty!r}'
+    assert b'\x07' not in tty and b'\xc2\x9b' not in tty and b'\x1b' not in tty, f'control codes reached the terminal: {tty!r}'
+
+
+def outline_page_out_of_range():
+    d, env = setup('outline')
+    objs = [b'<</Type/Catalog/Pages 2 0 R/Outlines 4 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>',
+            b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>',
+            b'<</Type/Outlines/First 5 0 R/Last 5 0 R/Count 1>>',
+            b'<</Title(far)/Parent 4 0 R/Dest[2000000000/XYZ 0 100 0]>>']
+    pdf, offs = b'%PDF-1.4\n', []
+    for i, o in enumerate(objs):
+        offs.append(len(pdf))
+        pdf += b'%d 0 obj%s endobj\n' % (i + 1, o)
+    x = len(pdf)
+    pdf += b'xref\n0 %d\n0000000000 65535 f \n' % (len(objs) + 1) + b''.join(b'%010d 00000 n \n' % o for o in offs)
+    pdf += b'trailer<</Root 1 0 R/Size %d>>\nstartxref\n%d\n%%%%EOF\n' % (len(objs) + 1, x)
+    open(f'{d}/in.pdf', 'wb').write(pdf)
+    run(d, env, '\\l2<shot:p>')
+
+
 case('synctex-odd-name-is-refused', synctex_odd_name)
 case('synctex-plain-name-opens', synctex_plain_name)
 case('synctex-missing-file-is-refused', synctex_missing_file)
 case('latex-cannot-read-files', latex_cannot_read_files)
 case('indexer-is-shut-in', sandbox_of_the_indexer)
 case('socket-is-private', socket_is_private)
+case('deleted-notes-do-not-travel', deleted_notes_do_not_travel)
+case('terminal-gets-no-control-codes', terminal_gets_no_control_codes)
+case('outline-page-out-of-range', outline_page_out_of_range)
 print('failures:', fails)
 sys.exit(1 if fails else 0)

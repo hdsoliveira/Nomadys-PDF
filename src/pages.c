@@ -39,7 +39,7 @@ char *pages_snapshot(Doc *d)
     char *path = xmalloc(strlen(dir) + 64);
     sprintf(path, "%s/%d-%u.pdf", dir, (int)getpid(), ++counter);
     doc_kill_focus(d); /* a field being typed in is part of it */
-    if (!pdf_write(d->pdf, path, err, sizeof err)) {
+    if (!pdf_write(d->pdf, path, false, err, sizeof err)) {
         free(path);
         return NULL;
     }
@@ -303,7 +303,7 @@ bool pages_extract(Window *w, Doc *d, const bool *pick, const char *path)
     bool ok = out && n > 0 && FPDF_ImportPagesByIndex(out, d->pdf, idx, (unsigned long)n, 0);
     free(idx);
     char err[600] = "cannot copy the pages";
-    ok = ok && pdf_write(out, path, err, sizeof err);
+    ok = ok && pdf_write(out, path, true, err, sizeof err);
     if (out)
         FPDF_CloseDocument(out);
     char what[80];

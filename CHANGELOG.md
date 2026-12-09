@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.1
+Security fixes, from an audit of the source. None gives a hostile PDF more than a
+crash or a leak of text the user had deleted; all are fixed here.
+- **Deleted notes no longer travel.** A comment, image or free text you delete is
+  only hidden, so that undo can bring it back; until now it stayed in every PDF
+  you saved (`:w`, `:w copy.pdf`, the autosave, `:extract`). Saved copies are now
+  written without them. (A signed PDF is only appended to, so that its signature
+  stays valid, and keeps them.)
+- **Outline panel**: a bookmark that points to a page the PDF does not have crashed
+  the viewer; it now has no target.
+- **Image stamp drag**: a very tall or wide image in a PDF crashed the viewer when
+  its stamp was dragged (an integer overflow).
+- **Split view**: when the PDF shown in the focused split pane changed on disk, the
+  page grid (or a note or object being moved) kept page numbers of the old file and
+  could crash the viewer; the window now leaves that mode, as it already did for a tab.
+- **`--export` and `--export-dir`** to a terminal no longer pass on control codes
+  found in a PDF's comments or in file names (they become `?`); to a file or a pipe
+  the output is unchanged.
+- **`:export`, `:exportall`, `:response`** write their temporary file with
+  `mkstemp`, so a symlink put beforehand beside the PDF cannot redirect the write.
+- **Single instance socket**: when it falls back to `/tmp` (no `XDG_RUNTIME_DIR`),
+  `--tab` and `--synctex-forward` only talk to a server that is yours.
+
 ## 0.8.0
 - **Free text, select and copy**: `Shift` + arrows select, `Ctrl-c` `Ctrl-x`
   `Ctrl-v` copy, cut and paste. `Esc` once is a vim-like normal mode (`h j k l

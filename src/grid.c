@@ -157,6 +157,8 @@ void grid_mark(Window *w)
 {
     View *v = cur_view(w);
     bool *m = marks(w, v);
+    if (w->grid_sel < 0 || w->grid_sel >= v->doc->npages)
+        return;
     m[w->grid_sel] = !m[w->grid_sel];
     w->redraw = true;
 }

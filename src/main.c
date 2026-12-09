@@ -520,6 +520,26 @@ static void file_changed(int wd, const char *name)
     }
 }
 
+/* The document shown in the focused view was replaced: what the window holds
+ * about it (a page in the grid, an object being moved, a note in the panel)
+ * may name pages or notes that no longer exist. */
+static void reload_reset_window(Window *w, bool dropped)
+{
+    if (prompt_uses_document(w)) {
+        command_complete_reset(w);
+        ui_message(w, "PDF reloaded: edit cancelled");
+        w->mode = MODE_NORMAL;
+    } else if (w->mode == MODE_PREVIEW) {
+        preview_close(w); /* the target may have moved */
+    } else if (w->mode != MODE_HELP && w->mode != MODE_PROMPT) {
+        w->mode = MODE_NORMAL;
+    } else if (w->mode == MODE_PROMPT) {
+        w->prompt_return = MODE_NORMAL; /* e.g. ':' typed from the panel */
+    }
+    if (dropped)
+        ui_message_long(w, 6000, "PDF changed on disk: your unsaved edits were dropped");
+}
+
 static void reload_due(uint64_t now, int *wait)
 {
     for (int i = 0; i < ndocs; i++) {
@@ -547,6 +567,8 @@ static void reload_due(uint64_t now, int *wait)
             if (w->split && w->split->doc == d) {
                 view_doc_reloaded(w->split);
                 w->redraw = true;
+                if (cur_view(w) == w->split && w->tabs[w->cur]->doc != d)
+                    reload_reset_window(w, dropped);
             }
             for (int t = 0; t < w->ntabs; t++) {
                 if (w->tabs[t]->doc != d)
@@ -554,19 +576,7 @@ static void reload_due(uint64_t now, int *wait)
                 view_doc_reloaded(w->tabs[t]);
                 if (t != w->cur)
                     continue;
-                if (prompt_uses_document(w)) {
-                    command_complete_reset(w);
-                    ui_message(w, "PDF reloaded: edit cancelled");
-                    w->mode = MODE_NORMAL;
-                } else if (w->mode == MODE_PREVIEW) {
-                    preview_close(w); /* the target may have moved */
-                } else if (w->mode != MODE_HELP && w->mode != MODE_PROMPT) {
-                    w->mode = MODE_NORMAL;
-                } else if (w->mode == MODE_PROMPT) {
-                    w->prompt_return = MODE_NORMAL; /* e.g. ':' typed from the panel */
-                }
-                if (dropped)
-                    ui_message_long(w, 6000, "PDF changed on disk: your unsaved edits were dropped");
+                reload_reset_window(w, dropped);
             }
             w->redraw = true;
         }
@@ -1220,16 +1230,26 @@ int main(int argc, char **argv)
         Doc *d = argc == 3 ? doc_open(argv[2], err, sizeof err) : NULL;
         if (!d)
             fprintf(stderr, "npdf: %s\n", argc == 3 ? err : "usage: npdf --export file.pdf");
-        else
-            export_write(d, stdout, NULL, NULL);
+        else {
+            char *buf;
+            size_t len;
+            FILE *out = export_sink(&buf, &len);
+            export_write(d, out, NULL, NULL);
+            export_sink_close(out, &buf, &len);
+        }
         FPDF_DestroyLibrary();
         return d ? 0 : 1;
     }
     if (argc >= 2 && !strcmp(argv[1], "--export-dir")) { /* the notes of every PDF in a folder, to standard output */
         if (argc != 3)
             fprintf(stderr, "usage: npdf --export-dir folder\n");
-        else
-            export_folder(argv[2], stdout, NULL, NULL);
+        else {
+            char *buf;
+            size_t len;
+            FILE *out = export_sink(&buf, &len);
+            export_folder(argv[2], out, NULL, NULL);
+            export_sink_close(out, &buf, &len);
+        }
         FPDF_DestroyLibrary();
         return argc == 3 ? 0 : 1;
     }

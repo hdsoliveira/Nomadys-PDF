@@ -6,6 +6,7 @@
 #include <string.h>
 #include <strings.h>
 #include <dirent.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -221,6 +222,62 @@ static Order *page_order(Doc *d, int page)
     return o;
 }
 
+/* The temporary file an export is written to, before it is renamed over the
+ * real one: a new file of its own (tmp ends in XXXXXX), never one that was put
+ * in its place beforehand, with the mode fopen(…, "w") would have given. On
+ * failure tmp is emptied. */
+static FILE *temp_open(char *tmp)
+{
+    int fd = mkstemp(tmp);
+    if (fd < 0) {
+        tmp[0] = 0;
+        return NULL;
+    }
+    mode_t um = umask(0);
+    umask(um);
+    fchmod(fd, 0666 & ~um);
+    FILE *f = fdopen(fd, "w");
+    if (!f) {
+        close(fd);
+        unlink(tmp);
+        tmp[0] = 0;
+    }
+    return f;
+}
+
+/* ---------- standard output ---------- */
+/* Text from a PDF, and the names of files in a folder, are not to be trusted
+ * with a terminal: a control code in them could retitle it, clear it or answer
+ * for it. When standard output is a terminal the export goes through a buffer
+ * that loses them (new lines and tabs stay); to a file or a pipe it is as is. */
+FILE *export_sink(char **buf, size_t *len)
+{
+    *buf = NULL, *len = 0;
+    if (!isatty(STDOUT_FILENO))
+        return stdout;
+    FILE *f = open_memstream(buf, len);
+    return f ? f : stdout;
+}
+
+void export_sink_close(FILE *f, char **buf_ptr, size_t *len_ptr)
+{
+    if (f == stdout)
+        return;
+    fclose(f); /* completes the buffer and its length */
+    char *buf = *buf_ptr;
+    size_t len = *len_ptr;
+    for (size_t i = 0; buf && i < len; i++) {
+        unsigned char c = (unsigned char)buf[i];
+        if ((c < 0x20 && c != '\n' && c != '\t') || c == 0x7f)
+            buf[i] = '?';
+        else if (c == 0xC2 && i + 1 < len && (unsigned char)buf[i + 1] >= 0x80 && (unsigned char)buf[i + 1] <= 0x9F)
+            buf[i] = buf[i + 1] = '?'; /* a C1 control, in UTF-8 */
+    }
+    if (buf)
+        fwrite(buf, 1, len, stdout);
+    free(buf);
+}
+
 /* ---------- writing ---------- */
 static void write_indented(FILE *f, const char *s, const char *indent)
 {
@@ -389,8 +446,8 @@ void export_notes(Window *w, View *v, const char *arg, bool force, const NoteFil
         return;
     }
     char *tmp = xmalloc(strlen(path) + 16);
-    sprintf(tmp, "%s.tmp%d", path, (int)getpid());
-    FILE *f = fopen(tmp, "w");
+    sprintf(tmp, "%s.tmp-XXXXXX", path);
+    FILE *f = temp_open(tmp);
     if (!f) {
         ui_message_long(w, 6000, "cannot write %s", path);
         free(tmp);
@@ -503,11 +560,11 @@ void export_all(Window *w, View *v, const char *arg, bool force)
     }
     char *path = xmalloc(strlen(dir) + 32), *tmp = xmalloc(strlen(dir) + 64);
     sprintf(path, "%s/all-notes.md", dir);
-    sprintf(tmp, "%s.tmp%d", path, (int)getpid());
+    sprintf(tmp, "%s.tmp-XXXXXX", path);
     if (!force && !ours(path, EXPORT_TAG)) {
         ui_message_long(w, 6000, "all-notes.md exists and was not made by :exportall — use :exportall! to overwrite");
     } else {
-        FILE *f = fopen(tmp, "w");
+        FILE *f = temp_open(tmp);
         int total = 0, used = f ? export_folder(dir, f, &total, &only) : 0;
         bool ok = f && !ferror(f);
         if (f)
@@ -653,8 +710,8 @@ void response_letter(Window *w, View *v, const char *arg, bool force)
         return;
     }
     char *tmp = xmalloc(strlen(path) + 16);
-    sprintf(tmp, "%s.tmp%d", path, (int)getpid());
-    FILE *f = fopen(tmp, "w");
+    sprintf(tmp, "%s.tmp-XXXXXX", path);
+    FILE *f = temp_open(tmp);
     int answered = 0, n = f ? response_write(v->doc, f, &answered) : 0;
     bool ok = f && !ferror(f);
     ok = f && fclose(f) == 0 && ok;
