@@ -2,26 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nomadys-PDF · the keyboard-driven PDF reader for research</title>
 <meta name="description" content="For people who read PDFs for hours, a fast, minimal PDF reader for Linux driven by vim-style keys, with highlights and comments with LaTeX equations, search across every PDF you own, reference previews, version comparison and SyncTeX. Open source.">
-<meta name="theme-color" content="#1c2143">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12131c">
+<link rel="canonical" href="https://nomadys-pdf.com/">
+<meta property="og:url" content="https://nomadys-pdf.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nomadys-PDF, the keyboard-driven PDF reader for research">
 <meta property="og:description" content="Highlights and comments with LaTeX equations, pictures and text on the page, search across every PDF you own, version comparison. Minimal, fast, free and open source, for Linux.">
-<meta property="og:image" content="assets/demos/highlight.jpg">
+<meta property="og:image" content="https://nomadys-pdf.com/assets/demos/highlight.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js" defer></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nomadys-PDF","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux","softwareVersion":"0.8.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A minimal, fast, keyboard-driven PDF reader for Linux, made for researchers: highlights and comments with LaTeX equations, pictures and text on the page, search across every PDF you own, version comparison, SyncTeX.","url":"https://github.com/hdsoliveira/Nomadys-PDF","author":{"@type":"Person","name":"Hugo Oliveira"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nomadys-PDF","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux","softwareVersion":"0.8.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A minimal, fast, keyboard-driven PDF reader for Linux, made for researchers: highlights and comments with LaTeX equations, pictures and text on the page, search across every PDF you own, version comparison, SyncTeX.","url":"https://nomadys-pdf.com/","sameAs":"https://github.com/hdsoliveira/Nomadys-PDF","author":{"@type":"Person","name":"Hugo Oliveira"}}
 </script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 
 <header class="top"><div class="wrap">
-  <a class="brand" href="index.html"><img src="assets/icon.svg" alt="">Nomadys-PDF</a>
+  <a class="brand" href="index.html"><img src="assets/icon.svg" alt="" width="30" height="30"><span translate="no">Nomadys-PDF</span></a>
   <nav>
     <a href="#features">Features</a>
     <a href="#themes">Themes</a>
@@ -34,7 +38,7 @@
 
 <main id="main">
 <div class="hero"><div class="wrap">
-  <img class="icon" src="assets/icon.svg" alt="The Nomadys-PDF icon: a tent at dawn, a trail towards the mountain, a page lit in the doorway">
+  <img class="icon" src="assets/icon.svg" width="108" height="108" alt="The Nomadys-PDF icon: a tent at dawn, a trail towards the mountain, a page lit in the doorway">
   <h1>For people who read PDFs<br><span>for hours on end.</span></h1>
   <p class="lead">If you spend your days inside papers, books and reports, you know the choice between
     readers bloated with toolbars, side panels, accounts and cloud sync, and bare viewers that
@@ -54,7 +58,7 @@
 
   <div class="window">
     <div class="bar"><i></i><i></i><i></i><span>Highlighting, and a comment with an equation</span></div>
-    <video autoplay muted loop playsinline preload="auto" poster="assets/demos/highlight.jpg">
+    <video aria-label="Highlighting, and a comment with an equation" controls muted loop playsinline preload="none" poster="assets/demos/highlight.jpg">
       <source src="assets/demos/highlight.mp4" type="video/mp4">
     </video>
   </div>
@@ -89,7 +93,7 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Highlighting text in colour, then writing a comment with an equation</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/highlight.jpg"><source src="assets/demos/highlight.mp4" type="video/mp4"></video>
+      <video aria-label="Highlighting text in colour, then writing a comment with an equation" controls muted loop playsinline preload="none" poster="assets/demos/highlight.jpg"><source src="assets/demos/highlight.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Highlights and comments, with real equations</h3>
@@ -110,7 +114,7 @@
   <div class="feature flip">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Putting highlights on the task list, ticking them off, and listing what is left</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/tasks.jpg"><source src="assets/demos/tasks.mp4" type="video/mp4"></video>
+      <video aria-label="Putting highlights on the task list, ticking them off, and listing what is left" controls muted loop playsinline preload="none" poster="assets/demos/tasks.jpg"><source src="assets/demos/tasks.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Turn highlights into tasks, and tick them off</h3>
@@ -130,7 +134,7 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Placing a stamp, then moving, resizing, turning and mirroring it</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/images.jpg" aria-label="A stamp placed on a page, moved, resized and turned with the mouse, then mirrored with a key"><source src="assets/demos/images.mp4" type="video/mp4"></video>
+      <video aria-label="Placing a stamp, then moving, resizing, turning and mirroring it" controls muted loop playsinline preload="none" poster="assets/demos/images.jpg"><source src="assets/demos/images.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Place signatures and pictures, turn them and mirror them</h3>
@@ -151,7 +155,7 @@
   <div class="feature flip">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Writing a note on the page while the box grows with the text</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/text.jpg" aria-label="Text written on a page: the box grows with the text, the letters get bigger, the box is made wider"><source src="assets/demos/text.mp4" type="video/mp4"></video>
+      <video aria-label="Writing a note on the page while the box grows with the text" controls muted loop playsinline preload="none" poster="assets/demos/text.jpg"><source src="assets/demos/text.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Write anywhere on the page</h3>
@@ -173,7 +177,7 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Previewing a citation and a figure, then following a link and coming back</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/preview.jpg"><source src="assets/demos/preview.mp4" type="video/mp4"></video>
+      <video aria-label="Previewing a citation and a figure, then following a link and coming back" controls muted loop playsinline preload="none" poster="assets/demos/preview.jpg"><source src="assets/demos/preview.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>See a reference without losing your place</h3>
@@ -192,11 +196,11 @@
   <div class="feature flip">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Searching the text of every PDF, then every comment</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/library.jpg"><source src="assets/demos/library.mp4" type="video/mp4"></video>
+      <video aria-label="Searching the text of every PDF, then every comment" controls muted loop playsinline preload="none" poster="assets/demos/library.jpg"><source src="assets/demos/library.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Search the text of every PDF you own</h3>
-      <p>"Where did I read about that?" <kbd>\/</kbd> searches the text of all the PDFs in your
+      <p>“Where did I read about that?” <kbd>\/</kbd> searches the text of all the PDFs in your
         folders as you type, and opens the right one at the right page, with the words
         highlighted. <kbd>\n</kbd> does the same with every comment you ever wrote.</p>
       <ul>
@@ -211,13 +215,13 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Comparing with the submitted version, change by change</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/diff.jpg"><source src="assets/demos/diff.mp4" type="video/mp4"></video>
+      <video aria-label="Comparing with the submitted version, change by change" controls muted loop playsinline preload="none" poster="assets/demos/diff.jpg"><source src="assets/demos/diff.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>What changed since the submitted version?</h3>
       <p><code>:diff old.pdf</code> compares two versions word by word, with new text in green,
         changes in amber and deletions marked in red. <kbd>]c</kbd> goes to the next change and
-        tells you what it was, such as <em>changed, was "3.2"</em>.</p>
+        tells you what it was, such as <em>changed, was “3.2”</em>.</p>
       <ul>
         <li><b>Notes too.</b> New, changed and removed highlights, comments and text boxes are framed in the same colours</li>
         <li>Ignores what is not a change, such as hyphenation, ligatures and page breaks</li>
@@ -230,7 +234,7 @@
   <div class="feature flip">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Splitting the window, then opening another paper beside it</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/split.jpg"><source src="assets/demos/split.mp4" type="video/mp4"></video>
+      <video aria-label="Splitting the window, then opening another paper beside it" controls muted loop playsinline preload="none" poster="assets/demos/split.jpg"><source src="assets/demos/split.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>The figure and the text, side by side</h3>
@@ -248,7 +252,7 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Scrolling, zooming and switching to the dark mode</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/reading.jpg"><source src="assets/demos/reading.mp4" type="video/mp4"></video>
+      <video aria-label="Scrolling, zooming and switching to the dark mode" controls muted loop playsinline preload="none" poster="assets/demos/reading.jpg"><source src="assets/demos/reading.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>A dark mode that understands figures</h3>
@@ -267,7 +271,7 @@
   <div class="feature flip">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Choosing pages, turning them, moving a block, deleting and undoing</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/pages.jpg"><source src="assets/demos/pages.mp4" type="video/mp4"></video>
+      <video aria-label="Choosing pages, turning them, moving a block, deleting and undoing" controls muted loop playsinline preload="none" poster="assets/demos/pages.jpg"><source src="assets/demos/pages.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Rearrange pages without another program</h3>
@@ -292,7 +296,7 @@
   <div class="feature">
     <div class="media window">
       <div class="bar"><i></i><i></i><i></i><span>Trying themes live, light and dark</span></div>
-      <video autoplay muted loop playsinline preload="metadata" poster="assets/demos/themes.jpg"><source src="assets/demos/themes.mp4" type="video/mp4"></video>
+      <video aria-label="Trying themes live, light and dark" controls muted loop playsinline preload="none" poster="assets/demos/themes.jpg"><source src="assets/demos/themes.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Pick one while you read</h3>
@@ -315,35 +319,35 @@
   <p class="intro">Nomadys-PDF was written by a researcher, for the daily work of reading
     literature, writing with LaTeX and answering reviewers.</p>
   <div class="grid">
-    <div class="card"><span class="k">\lv · double click</span><h4>LaTeX and VimTeX</h4>
+    <div class="card"><span class="k">\lv · double click</span><h3>LaTeX and VimTeX</h3>
       <p>Forward and inverse search with SyncTeX, and automatic reload when LaTeX writes the PDF.</p></div>
-    <div class="card"><span class="k">Y</span><h4>Quotations with the page</h4>
+    <div class="card"><span class="k">Y</span><h3>Quotations with the page</h3>
       <p>Copies <em>“…” (p. 215)</em>, with the page number printed on the paper, ready to paste.</p></div>
-    <div class="card"><span class="k">:bibtex</span><h4>BibTeX in one command</h4>
+    <div class="card"><span class="k">:bibtex</span><h3>BibTeX in one command</h3>
       <p>Finds the paper's DOI or arXiv number and copies its BibTeX entry.</p></div>
-    <div class="card"><span class="k">:export green</span><h4>Your notes in Markdown</h4>
+    <div class="card"><span class="k">:export green</span><h3>Your notes in Markdown</h3>
       <p>Highlights and comments, page by page, with equations, filtered by colour; tasks as check boxes. Great with Obsidian.</p></div>
-    <div class="card"><span class="k">:merge co-author.pdf</span><h4>Co-authors' notes</h4>
+    <div class="card"><span class="k">:merge co-author.pdf</span><h3>Co-authors' notes</h3>
       <p>Bring the highlights and comments of a colleague's copy into yours, without duplicates.</p></div>
-    <div class="card"><span class="k">T</span><h4>Text anywhere on a page</h4>
+    <div class="card"><span class="k">T</span><h3>Text anywhere on a page</h3>
       <p>Write a note, a label or a line a form has no field for. The box grows with the text, and you can write in it again later.</p></div>
-    <div class="card"><span class="k">Ctrl-v · y</span><h4>Figures for slides</h4>
+    <div class="card"><span class="k">Ctrl-v · y</span><h3>Figures for slides</h3>
       <p>Mark a region and copy it as a 300 dpi image, or place a picture or a signature on a page.</p></div>
-    <div class="card"><span class="k">F5</span><h4>Presentations</h4>
+    <div class="card"><span class="k">F5</span><h3>Presentations</h3>
       <p>Fullscreen, one page at a time, the next slide prepared while you talk.</p></div>
-    <div class="card"><span class="k">Ctrl-j</span><h4>Forms and signatures</h4>
+    <div class="card"><span class="k">Ctrl-j</span><h3>Forms and signatures</h3>
       <p>Fill in forms from the keyboard, save the answers once (<code>\F</code>) and fill the next form in one go; signed PDFs keep their signatures valid.</p></div>
-    <div class="card"><span class="k">f · F</span><h4>Links by their letters</h4>
+    <div class="card"><span class="k">f · F</span><h3>Links by their letters</h3>
       <p>Every link gets a few letters. Type them to follow it, or preview where it goes.</p></div>
-    <div class="card"><span class="k">Ctrl-w v · t</span><h4>Tabs, panes, sessions</h4>
+    <div class="card"><span class="k">Ctrl-w v · t</span><h3>Tabs, panes, sessions</h3>
       <p>Several papers in tabs, two in split view, and everything reopens as you left it.</p></div>
-    <div class="card"><span class="k">u · Ctrl-r</span><h4>Undo everything</h4>
+    <div class="card"><span class="k">u · Ctrl-r</span><h3>Undo everything</h3>
       <p>Highlights, comments, images and page changes, back and forth, until you close the file.</p></div>
-    <div class="card"><span class="k">:print</span><h4>Printing</h4>
+    <div class="card"><span class="k">:print</span><h3>Printing</h3>
       <p>Through CUPS, with page ranges, copies and both sides, from the command line.</p></div>
-    <div class="card"><span class="k">\ma · ma</span><h4>Marks and jumps</h4>
+    <div class="card"><span class="k">\ma · ma</span><h3>Marks and jumps</h3>
       <p>Marks in each paper and a jump list, with <kbd>Ctrl-o</kbd> to take you back.</p></div>
-    <div class="card"><span class="k">local</span><h4>Private by design</h4>
+    <div class="card"><span class="k">local</span><h3>Private by design</h3>
       <p>No accounts, no cloud, no telemetry. Your files and notes never leave your computer.</p></div>
   </div>
 </div></section>

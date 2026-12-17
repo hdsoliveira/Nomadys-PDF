@@ -79,7 +79,11 @@ says what was undone and where ("undone: deletion (p. 4)"), and the view
 goes there if it is out of sight.
 
 A deleted highlight is only hidden until you close the file (so it can come
-back); then it is removed from the PDF for good.
+back); then it is removed from the PDF for good. It does not travel in the
+meantime either, because every saved copy (`:w`, `:w copy.pdf`, the
+autosave, `:extract`) is written without what you deleted, be it a highlight,
+a comment, an image or a text. The exception is a signed PDF, which is only
+appended to, so that its signature stays valid, and keeps them.
 
 ## Comments, with equations
 
@@ -201,6 +205,11 @@ the tasks still to do.
 Running `:export` again replaces the file it wrote before, but a Markdown
 file written by someone else is never overwritten without `!`. From a
 terminal, `npdf --export paper.pdf` prints the same to standard output.
+
+For a whole folder, `:exportall` writes the notes of every PDF next to this one
+(or `:exportall folder`) into one file, `all-notes.md`, with the same colour
+words; `:exportall!` overwrites. From a terminal it is
+`npdf --export-dir folder`.
 
 To search your comments across **all** your PDFs, use `\n` ([Searching](Searching.md)).
 

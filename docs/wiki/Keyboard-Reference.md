@@ -334,6 +334,7 @@ round knob above it to turn it.
 | `Tab` / `Shift-Tab` | complete a command or path; cycle through the options |
 | `Enter` | run |
 | `Esc` | cancel |
+| `↑` / `↓` | bring back what you typed before, also from earlier runs |
 | `Ctrl-t` | in search, match case exactly |
 | `←` `→`, `Home` `End` (`Ctrl-b` `Ctrl-f`, `Ctrl-a` `Ctrl-e`) | walk through what you typed |
 | `Backspace`, `Delete` | delete before / under the cursor |

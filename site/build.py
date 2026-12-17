@@ -166,8 +166,14 @@ def markdown(md):
 
 def demo_block(name, caption, prefix="../"):
     return (f'<figure class="demo"><div class="window"><div class="bar"><i></i><i></i><i></i><span>{html.escape(caption)}</span></div>'
-            f'<video autoplay muted loop playsinline preload="metadata" poster="{prefix}assets/demos/{name}.jpg">'
+            f'<video controls aria-label="{html.escape(caption)}" muted loop playsinline preload="none" poster="{prefix}assets/demos/{name}.jpg">'
             f'<source src="{prefix}assets/demos/{name}.mp4" type="video/mp4"></video></div></figure>')
+
+
+def sized(body):
+    png = (ROOT / "docs" / "themes.png").read_bytes()[16:24]  # IHDR: width, height
+    w, h = int.from_bytes(png[:4], "big"), int.from_bytes(png[4:], "big")
+    return body.replace('src="../assets/themes.png"', f'src="../assets/themes.png" width="{w}" height="{h}" loading="lazy"')
 
 
 def add_demos(page, body):
@@ -207,7 +213,7 @@ def href(page):
 
 
 HEADER = """<header class="top"><div class="wrap">
-<a class="brand" href="{root}index.html"><img src="{root}assets/icon.svg" alt="">Nomadys-PDF</a>
+<a class="brand" href="{root}index.html"><img src="{root}assets/icon.svg" alt="" width="30" height="30"><span translate="no">Nomadys-PDF</span></a>
 <nav><a href="{root}index.html#features">Features</a><a href="{root}index.html#themes">Themes</a><a href="{root}index.html#research">For research</a>
 <a class="docs-link" href="{root}docs/index.html">Documentation</a><a href="{root}index.html#install">Download</a>
 <a class="gh" href="https://github.com/hdsoliveira/Nomadys-PDF">GitHub</a></nav>
@@ -219,18 +225,23 @@ FOOTER = """<footer><div class="wrap">
 </div></footer>"""
 
 
-def page_html(title, desc, body, side, pager):
+def page_html(page, title, desc, body, side, pager):
+    canon = "" if page == "Home" else f"{page}.html"
     return f"""<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12131c">
+<link rel="canonical" href="https://nomadys-pdf.com/docs/{canon}">
 <title>{html.escape(title)} · Nomadys-PDF documentation</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="icon" href="../assets/icon.svg"><link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js" defer></script>
 </head><body>
+<a class="skip" href="#main">Skip to the content</a>
 {HEADER.format(root="../")}
 <div class="wrap docs">
 <aside class="side">{side}</aside>
-<main class="doc">
+<main class="doc" id="main">
 {body}
 {pager}
 </main>
@@ -251,13 +262,13 @@ def main():
         if page.startswith("_"):
             continue
         body, _ = markdown(md.read_text())
-        body = add_demos(page, body)
+        body = sized(add_demos(page, body))
         side = []
         for title, items in groups:
             if title:
                 side.append(f"<p>{html.escape(title)}</p>")
             side.append("<ul>" + "".join(
-                f'<li><a href="{href(p)}"{" class=on" if p == page else ""}>{html.escape(t)}</a></li>'
+                f'<li><a href="{href(p)}"{" class=on aria-current=page" if p == page else ""}>{html.escape(t)}</a></li>'
                 for t, p in items) + "</ul>")
         names = [p for _, p in order]
         pager = ""
@@ -271,7 +282,7 @@ def main():
         title = re.search(r"^# (.+)$", md.read_text(), re.M).group(1)
         first = re.search(r"<p>(.*?)</p>", body, re.S)
         desc = re.sub(r"<[^>]+>", "", first.group(1))[:160] if first else title
-        (OUT / href(page)).write_text(page_html(title, desc, body, "".join(side), pager))
+        (OUT / href(page)).write_text(page_html(page, title, desc, body, "".join(side), pager))
     print(f"{len(list(OUT.glob('*.html')))} documentation pages in {OUT}")
 
 

@@ -8,6 +8,9 @@ npdf paper.pdf notes.pdf       # each in its own tab
 npdf                           # the tabs you had open last time
 ```
 
+The first time, when there is nothing to bring back, `npdf` alone opens a
+one-page welcome that says how to start.
+
 A file reopens where you stopped reading, with the zoom, dark mode and
 rotation you left it in. From inside the program, `\o` opens a recent file,
 `\f` finds any PDF on your computer and `:e file.pdf` opens one by path.
