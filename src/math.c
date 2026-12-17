@@ -163,11 +163,11 @@ static void start_job(MathEntry *e)
             "\\end{document}\n",
             preamble, e->display ? "\\displaystyle " : "", e->src);
     fclose(f);
-    char outdir[4300];
-    snprintf(outdir, sizeof outdir, "-output-directory=%s", dir);
-    char *argv[] = {"pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", outdir, tex, NULL};
+    /* run inside the folder, by name: paranoid TeX refuses a path through a hidden one (~/.cache) */
+    char *argv[] = {"pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "job.tex", NULL};
     posix_spawn_file_actions_t fa;
     posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_addchdir_np(&fa, dir);
     posix_spawn_file_actions_addopen(&fa, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_addopen(&fa, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
     posix_spawn_file_actions_addopen(&fa, STDERR_FILENO, "/dev/null", O_WRONLY, 0);

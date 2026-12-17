@@ -105,13 +105,14 @@ def synctex_missing_file():
 
 def latex_cannot_read_files():
     d, env = setup('latex')
+    env['XDG_CACHE_HOME'] = f'{d}/.cache'  # hidden, like ~/.cache: TeX's paranoid mode minds that
     secret = f'{d}/secret.txt'
     open(secret, 'w').write('SECRETMARKER from another file\n')
     # a comment whose formula asks LaTeX to read a file; a plain formula next to it must still work
     script = ('<wait:200>vjjj0veeec$\\input{' + secret + '}$ and $\\frac{a}{b}$<Enter><Esc><Esc>'
               'vjjj0veeec$\\frac{x}{y}$<Enter><wait:6000>q')
     run(d, env, script)
-    pdfs = glob.glob(f'{d}/cache/nomadys-pdf/math/*.pdf')
+    pdfs = glob.glob(f'{d}/.cache/nomadys-pdf/math/*.pdf')
     seen = ''
     for pdf in pdfs:
         seen += subprocess.run(['pdftotext', pdf, '-'], capture_output=True, text=True).stdout

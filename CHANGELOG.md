@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+- **Equations in comments work again.** In every release so far, no new formula could be typeset when the cache is in a hidden folder
+  such as `~/.cache`, which is the default, and the comment showed "LaTeX
+  error". Formulas are still not allowed to read your files.
+
 ## 0.8.1
 Security fixes, from an audit of the source. None gives a hostile PDF more than a
 crash or a leak of text the user had deleted; all are fixed here.
