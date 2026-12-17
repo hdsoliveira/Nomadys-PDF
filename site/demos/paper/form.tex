@@ -1,0 +1,16 @@
+% The fictional forms of the "saved forms" demo (built twice, under two titles).
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\providecommand{\formtitle}{Conference registration}
+\pagestyle{empty}
+\begin{document}
+\begin{center}\LARGE\bfseries \formtitle\\[4pt]\normalsize Demo University\end{center}
+\vspace{1.5cm}
+\begin{Form}
+\noindent\makebox[3.5cm][l]{Full name}\TextField[name=Full name,width=9cm,height=16pt]{\mbox{}}\par\bigskip
+\noindent\makebox[3.5cm][l]{Affiliation}\TextField[name=Affiliation,width=9cm,height=16pt]{\mbox{}}\par\bigskip
+\noindent\makebox[3.5cm][l]{Email}\TextField[name=Email,width=9cm,height=16pt]{\mbox{}}\par\bigskip
+\noindent\makebox[3.5cm][l]{Vegetarian meal}\CheckBox[name=Vegetarian,width=12pt,height=12pt]{\mbox{}}
+\end{Form}
+\end{document}

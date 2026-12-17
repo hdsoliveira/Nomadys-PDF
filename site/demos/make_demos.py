@@ -73,6 +73,10 @@ def make_pdfs():
             for _ in range(2):
                 run(["pdflatex", "-interaction=batchmode", f"-jobname={job}", pre + r"\input{paper}"],
                     cwd=paper, stdout=subprocess.DEVNULL)
+    for job, title in (("registration", "Conference registration"), ("accommodation", "Accommodation request")):
+        if not (paper / f"{job}.pdf").exists():
+            run(["pdflatex", "-interaction=batchmode", f"-jobname={job}", r"\def\formtitle{%s}\input{form}" % title],
+                cwd=paper, stdout=subprocess.DEVNULL)
     lib = WORK / "library"
     lib.mkdir(parents=True, exist_ok=True)
     for name, title, abstract in LIBRARY:
@@ -136,6 +140,8 @@ class Demo:
 
 def pretty(label):
     """Key tokens as a person would write them: <C-w>v -> Ctrl-w v."""
+    if label in ("Space", "Tab") or label.startswith(("drag", "Ctrl-")):
+        return [label]  # a name, not keys typed one by one
     out, i = [], 0
     names = {"<Esc>": "Esc", "<Enter>": "Enter", "<Tab>": "Tab", "<BS>": "⌫", "<lt>": "<", " ": "Space"}
     while i < len(label):
@@ -387,10 +393,38 @@ def demos():
     d.pause(900)
     for _ in range(3):
         d.key("<C-=>", 600, label="Ctrl-=", wait=100)
-    d.key("<Esc>", 900).key("e", 700, wait=200)
+    d.key("<Esc>", 900, wait=200)
+    d.key("0", 700).key("v", 600).key("e", 900).key("x", 900).key("i", 700)
+    d.type("thickness squared", per=60, label="text")
+    d.pause(900).key("<Esc><Esc>", 800, label="<Esc><Esc>", wait=200).key("e", 700, wait=200)
     for _ in range(5):
         d.key("L", 300, wait=100)
     d.key("l", 250).key("l", 250).key("<Enter>", 1300, wait=200)
+    out.append(d)
+
+    d = Demo("hits", [WORK / "collection.pdf"], "Search results")
+    d.pause(600).key("/", 500)
+    d.type("stiffness", per=90)
+    d.key("<Enter>", 1400, wait=600).key("\\s", 2200, label="\\s", wait=600)
+    for _ in range(4):
+        d.key("j", 450, wait=100)
+    d.key("<Enter>", 2400, wait=500).key("<C-o>", 1600, wait=400)
+    out.append(d)
+
+    d = Demo("forms", [WORK / "forms" / "registration.pdf"], "Saved forms", cwd=WORK / "forms")
+    d.pause(700).key("<C-j>", 600, wait=200)
+    d.type("Ada Wanderer", per=60)
+    d.key("<C-j>", 400)
+    d.type("Demo University", per=50)
+    d.key("<C-j>", 400)
+    d.type("ada@example.org", per=50)
+    d.key("<C-j>", 400).key(" ", 700, label="Space").key("<Esc>", 900, wait=200)
+    d.key("\\F", 1400, label="\\F", wait=300).key("n", 700, wait=200)
+    d.type("me", per=150)
+    d.key("<Enter>", 1400, wait=300).key("<Esc>", 500, wait=200)
+    d.key(":", 300)
+    d.type("e accommodation.pdf", per=55, label=":e accommodation.pdf")
+    d.key("<Enter>", 1500, wait=600).key("\\F", 1500, label="\\F", wait=300).key("<Enter>", 2800, wait=600)
     out.append(d)
     return out
 
@@ -401,6 +435,9 @@ def fresh_copies():
     shutil.copy(HERE / "paper" / "paper.pdf", WORK / "tasks" / "paper.pdf")
     shutil.copy(HERE / "paper" / "paper-v1.pdf", WORK / "paper-v1.pdf")
     shutil.copy(HERE / "paper" / "stamp.png", WORK / "stamp.png")
+    (WORK / "forms").mkdir(exist_ok=True)
+    for name in ("registration.pdf", "accommodation.pdf"):
+        shutil.copy(HERE / "paper" / name, WORK / "forms" / name)
 
 
 if __name__ == "__main__":

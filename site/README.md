@@ -1,6 +1,8 @@
 # The Nomadys-PDF website
 
-A static site: plain HTML and CSS, no framework, no JavaScript, nothing
+A static site: plain HTML and CSS, no framework, one small script
+(`assets/site.js`, which plays the videos only while they are on screen; the
+documentation adds `search.js`), nothing
 loaded from other servers (no web fonts, no trackers), so it can be put on
 any web host as it is.
 

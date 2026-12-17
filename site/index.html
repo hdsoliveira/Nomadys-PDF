@@ -21,7 +21,7 @@
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nomadys-PDF","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux","softwareVersion":"0.8.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A minimal, fast, keyboard-driven PDF reader for Linux, made for researchers: highlights and comments with LaTeX equations, pictures and text on the page, search across every PDF you own, version comparison, SyncTeX.","url":"https://nomadys-pdf.com/","sameAs":"https://github.com/hdsoliveira/Nomadys-PDF","author":{"@type":"Person","name":"Hugo Oliveira"}}
 </script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to the content</a>
 
 <header class="top"><div class="wrap">
@@ -33,12 +33,14 @@
     <a class="docs-link" href="docs/index.html">Documentation</a>
     <a href="#install">Download</a>
     <a class="gh" href="https://github.com/hdsoliveira/Nomadys-PDF">GitHub</a>
+    <a class="tip" href="https://ko-fi.com/hugooliveira35800" aria-label="Buy me a coffee" title="Buy me a coffee"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/></svg><span>Buy me a coffee</span></a>
   </nav>
 </div></header>
 
 <main id="main">
-<div class="hero"><div class="wrap">
-  <img class="icon" src="assets/icon.svg" width="108" height="108" alt="The Nomadys-PDF icon: a tent at dawn, a trail towards the mountain, a page lit in the doorway">
+<div class="hero">
+<img class="banner" src="assets/banner.svg" width="1920" height="440" alt="A tent at dawn, a trail towards the mountain, a page lit in the doorway">
+<div class="wrap">
   <h1>For people who read PDFs<br><span>for hours on end.</span></h1>
   <p class="lead">If you spend your days inside papers, books and reports, you know the choice between
     readers bloated with toolbars, side panels, accounts and cloud sync, and bare viewers that
@@ -49,10 +51,9 @@
   <p class="lead small">I wrote it for my own daily reading, and I give it to the community for free.</p>
   <p class="lead small"><b>Beta.</b> Everything works, but it is young. If something misbehaves, <a href="https://github.com/hdsoliveira/Nomadys-PDF/issues/new/choose">open an issue</a> and attach the PDF if you can.</p>
   <div class="buttons">
-    <a class="btn primary" href="#install">Download</a>
+    <a class="btn" href="#install">Download</a>
     <a class="btn" href="docs/index.html">Read the documentation</a>
     <a class="btn" href="https://github.com/hdsoliveira/Nomadys-PDF">Source code</a>
-    <a class="btn coffee" href="https://ko-fi.com/hugooliveira35800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/></svg>Buy me a coffee</a>
   </div>
   <p class="meta">Version 0.8.1 · Linux (Wayland and X11) · .deb, AppImage and Arch package · free and open source, MIT licence</p>
 
@@ -154,8 +155,8 @@
 
   <div class="feature flip">
     <div class="media window">
-      <div class="bar"><i></i><i></i><i></i><span>Writing a note on the page while the box grows with the text</span></div>
-      <video aria-label="Writing a note on the page while the box grows with the text" controls muted loop playsinline preload="none" poster="assets/demos/text.jpg"><source src="assets/demos/text.mp4" type="video/mp4"></video>
+      <div class="bar"><i></i><i></i><i></i><span>Writing a note on the page, then correcting it as in vim</span></div>
+      <video aria-label="Writing a note on the page, then correcting it as in vim" controls muted loop playsinline preload="none" poster="assets/demos/text.jpg"><source src="assets/demos/text.mp4" type="video/mp4"></video>
     </div>
     <div>
       <h3>Write anywhere on the page</h3>
@@ -209,6 +210,38 @@
         <li><kbd>\f</kbd> finds any PDF by its name, fuzzy</li>
       </ul>
       <p class="keys"><a href="docs/Searching.html">How it works →</a> · <a class="gif" href="assets/demos/library.gif">GIF</a></p>
+    </div>
+  </div>
+
+  <div class="feature">
+    <div class="media window">
+      <div class="bar"><i></i><i></i><i></i><span>Listing every match of a search, then going to one</span></div>
+      <video aria-label="Listing every match of a search, then going to one" controls muted loop playsinline preload="none" poster="assets/demos/hits.jpg"><source src="assets/demos/hits.mp4" type="video/mp4"></video>
+    </div>
+    <div>
+      <h3>All the matches, with the words around them</h3>
+      <p>After <kbd>/</kbd>, press <kbd>\s</kbd> and every match in the paper is listed with the words around it. Choose one, press <kbd>Enter</kbd>, and <kbd>Ctrl-o</kbd> brings you back.</p>
+      <ul>
+        <li><code>:hits words</code> does the same in one step</li>
+      </ul>
+      <p class="keys"><a href="docs/Searching.html">How it works →</a> · <a class="gif" href="assets/demos/hits.gif">GIF</a></p>
+    </div>
+  </div>
+
+  <div class="feature flip">
+    <div class="media window">
+      <div class="bar"><i></i><i></i><i></i><span>Filling a form once, then filling another with the saved answers</span></div>
+      <video aria-label="Filling a form once, then filling another with the saved answers" controls muted loop playsinline preload="none" poster="assets/demos/forms.jpg"><source src="assets/demos/forms.mp4" type="video/mp4"></video>
+    </div>
+    <div>
+      <h3>Fill a form once, then never again</h3>
+      <p>Type your answers, press <kbd>\F</kbd> and save them under a name. In the next form with fields of the same names, two keys fill every blank.</p>
+      <ul>
+        <li>Text, lists, checkboxes and radio buttons</li>
+        <li><kbd>u</kbd> undoes the whole form</li>
+        <li>Fill only the fields still empty with <kbd>e</kbd></li>
+      </ul>
+      <p class="keys"><a href="docs/Forms-Printing-and-Passwords.html">How it works →</a> · <a class="gif" href="assets/demos/forms.gif">GIF</a></p>
     </div>
   </div>
 

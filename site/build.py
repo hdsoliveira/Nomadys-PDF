@@ -10,6 +10,7 @@ what the wiki uses (headings, paragraphs, lists, tables, code, links,
 images, bold, italics, inline HTML).
 """
 import html
+import json
 import re
 import shutil
 from pathlib import Path
@@ -25,7 +26,9 @@ DEMOS = {
     "Reading-and-Navigation": [(None, "reading", "Scrolling, zoom and the smart dark mode"),
                                ("links-references-and-previews", "preview", "Previewing a citation, then jumping to it")],
     "Searching": [("inside-every-pdf", "library", "Searching the text, then the comments, of every PDF"),
+                  ("in-this-pdf", "hits", "Listing every match, then going to one"),
                   ("comparing-two-versions", "diff", "Comparing with the submitted version")],
+    "Forms-Printing-and-Passwords": [("saved-forms", "forms", "Saving the answers of one form and filling another")],
     "Highlights-and-Comments": [(None, "highlight", "Highlighting, and a comment with an equation")],
     "Quoting-and-Citing": [(None, "quote", "A quotation with its page, ready to paste")],
     "Changing-Pages": [(None, "pages", "Choosing pages, moving, deleting, undoing")],
@@ -188,6 +191,19 @@ def add_demos(page, body):
     return body
 
 
+def sections(page, title, body):
+    """The search entries of a page: one per heading."""
+    text = lambda h: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", h)).split())
+    body = re.sub(r'<a class="anchor"[^>]*>#</a>|<figure.*?</figure>', "", body, flags=re.S)
+    parts = re.split(r'<h([1-6]) id="([^"]*)">(.*?)</h\1>', body, flags=re.S)
+    out = [{"u": href(page), "p": title, "h": title, "t": text(parts[0])}]
+    for i in range(1, len(parts), 4):
+        level, sid, head, rest = parts[i:i + 4]
+        url = href(page) if level == "1" else f"{href(page)}#{sid}"
+        out.append({"u": url, "p": title, "h": text(head), "t": text(rest)})
+    return [e for e in out if e["t"]]
+
+
 def sidebar():
     groups, order = [], []
     for line in (WIKI / "_Sidebar.md").read_text().splitlines():
@@ -216,7 +232,8 @@ HEADER = """<header class="top"><div class="wrap">
 <a class="brand" href="{root}index.html"><img src="{root}assets/icon.svg" alt="" width="30" height="30"><span translate="no">Nomadys-PDF</span></a>
 <nav><a href="{root}index.html#features">Features</a><a href="{root}index.html#themes">Themes</a><a href="{root}index.html#research">For research</a>
 <a class="docs-link" href="{root}docs/index.html">Documentation</a><a href="{root}index.html#install">Download</a>
-<a class="gh" href="https://github.com/hdsoliveira/Nomadys-PDF">GitHub</a></nav>
+<a class="gh" href="https://github.com/hdsoliveira/Nomadys-PDF">GitHub</a>
+<a class="tip" href="https://ko-fi.com/hugooliveira35800" aria-label="Buy me a coffee" title="Buy me a coffee"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/></svg><span>Buy me a coffee</span></a></nav>
 </div></header>"""
 
 FOOTER = """<footer><div class="wrap">
@@ -236,11 +253,15 @@ def page_html(page, title, desc, body, side, pager):
 <meta name="description" content="{html.escape(desc)}">
 <link rel="icon" href="../assets/icon.svg"><link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/site.js" defer></script>
+<script src="../assets/search-index.js" defer></script><script src="../assets/search.js" defer></script>
 </head><body>
 <a class="skip" href="#main">Skip to the content</a>
 {HEADER.format(root="../")}
 <div class="wrap docs">
-<aside class="side">{side}</aside>
+<aside class="side">
+<input id="q" type="search" placeholder="Search the docs… ( / )" aria-label="Search the documentation" autocomplete="off" spellcheck="false">
+<p id="count" aria-live="polite"></p><ul id="hits"></ul>
+<nav aria-label="Documentation">{side}</nav></aside>
 <main class="doc" id="main">
 {body}
 {pager}
@@ -257,6 +278,7 @@ def main():
     shutil.copy(ROOT / "docs" / "icon.svg", SITE / "assets" / "icon.svg")
     shutil.copy(ROOT / "docs" / "themes.png", SITE / "assets" / "themes.png")
     groups, order = sidebar()
+    index = []
     for md in sorted(WIKI.glob("*.md")):
         page = md.stem
         if page.startswith("_"):
@@ -282,7 +304,9 @@ def main():
         title = re.search(r"^# (.+)$", md.read_text(), re.M).group(1)
         first = re.search(r"<p>(.*?)</p>", body, re.S)
         desc = re.sub(r"<[^>]+>", "", first.group(1))[:160] if first else title
+        index += sections(page, title, body)
         (OUT / href(page)).write_text(page_html(page, title, desc, body, "".join(side), pager))
+    (SITE / "assets" / "search-index.js").write_text("window.SEARCH = " + json.dumps(index, ensure_ascii=False) + ";\n")
     print(f"{len(list(OUT.glob('*.html')))} documentation pages in {OUT}")
 
 

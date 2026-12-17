@@ -67,23 +67,27 @@ kbd {
 
 /* ---------- header ---------- */
 .top {
-  position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(1.4) blur(10px);
-  background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10; background: #1c2143; color: #fff;
 }
+/* on the front page the sky of the banner shows through the bar */
+.home .top { background: rgba(28, 33, 67, .72); backdrop-filter: blur(8px); }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; letter-spacing: -.01em; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 30px; height: 30px; }
 .top nav { display: flex; align-items: center; gap: 22px; margin-left: auto; font-size: 15px; }
-.top nav a { color: var(--ink-soft); }
-.top nav a:hover { color: var(--ink); text-decoration: none; }
-.top nav .gh { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.top nav a { color: #dcdcec; }
+.top nav a:hover { color: #fff; text-decoration: none; }
+.top nav .gh { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 8px; color: #fff; }
+.top nav .tip { display: flex; align-items: center; gap: 7px; margin-left: -8px; padding: 6px 14px; border-radius: 999px; background: #ffd94a; color: #1b1d2a; font-weight: 700; white-space: nowrap; box-shadow: 0 0 14px rgba(255, 217, 74, .45); }
+.top nav .tip:hover { color: #1b1d2a; background: #ffcc1a; }
 .skip { position: absolute; left: -999px; top: 8px; z-index: 20; padding: 8px 14px; border-radius: 8px; background: var(--navy); color: #fff; }
 .skip:focus { left: 8px; }
 
 /* ---------- hero ---------- */
-.hero { padding: 72px 0 40px; text-align: center; }
-.hero .icon { width: 108px; height: 108px; margin: 0 auto 22px; filter: drop-shadow(0 10px 24px rgba(28, 33, 67, .25)); }
+.hero { padding: 0 0 40px; text-align: center; }
+/* pulled up under the bar (60px + nothing else), the tent always in the middle */
+.hero .banner { width: 100%; height: clamp(280px, 29vw, 440px); object-fit: cover; object-position: center bottom; margin: -60px 0 36px; }
 .hero h1 { font-size: clamp(34px, 5.2vw, 58px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 18px; }
 .hero h1 span { color: var(--accent); }
 .hero .lead { font-size: clamp(17px, 2vw, 20px); color: var(--ink-soft); max-width: 720px; margin: 0 auto 30px; }
@@ -208,6 +212,12 @@ footer .right { margin-left: auto; display: flex; gap: 18px; }
 .pager a small { display: block; color: var(--ink-faint); }
 .pager a.next { text-align: right; }
 .menu-toggle { display: none; }
+.side input { width: 100%; padding: 9px 12px; margin: 0 0 14px; font: 16px var(--sans); color: var(--ink); background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; }
+.side #count { margin: 0 0 8px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.side #count:empty { display: none; }
+.side li a strong { display: block; color: var(--ink); font-size: 14px; }
+.side li a span { display: block; font-size: 13px; color: var(--ink-faint); overflow-wrap: anywhere; }
+.side.searching nav { display: none; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
@@ -218,7 +228,9 @@ footer .right { margin-left: auto; display: flex; gap: 18px; }
   .downloads { grid-template-columns: minmax(0, 1fr); }
   .docs { grid-template-columns: 1fr; gap: 20px; }
   .side { position: static; max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  .top nav a:not(.gh):not(.docs-link) { display: none; }
+  .top nav a:not(.gh):not(.docs-link):not(.tip) { display: none; }
+  .top nav .tip { margin-left: 0; padding: 6px 9px; }
+  .top nav .tip span { display: none; } /* just the cup */
   .top nav { gap: 14px; }
 }
 @media (max-width: 560px) {
@@ -230,6 +242,5 @@ footer .right { margin-left: auto; display: flex; gap: 18px; }
   .top nav a { white-space: nowrap; }
   .top nav .gh { padding: 5px 9px; }
   .grid, .qol ul { grid-template-columns: 1fr; }
-  .hero { padding-top: 44px; }
   section { padding: 52px 0; }
 }
