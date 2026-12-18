@@ -244,3 +244,8 @@ footer .right { margin-left: auto; display: flex; gap: 18px; }
   .grid, .qol ul { grid-template-columns: 1fr; }
   section { padding: 52px 0; }
 }
+@media (max-width: 360px) {
+  .top .wrap { padding: 0 12px; }
+  .brand { font-size: 14px; }
+  .top nav { gap: 8px; }
+}
