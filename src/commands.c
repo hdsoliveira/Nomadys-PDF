@@ -3,6 +3,7 @@
  *
  * To add a command, add a line to `commands` with its action and the
  * description shown on the help screen and in the completion list. */
+#include <ctype.h>
 #include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,7 +14,7 @@
 
 typedef void (*CommandFn)(Window *w, View *v, const char *arg);
 
-enum { ARG_NONE, ARG_FILE, ARG_NUMBER, ARG_PRINT, ARG_MD, ARG_IMAGE, ARG_THEME, ARG_WORDS, ARG_SAVE };
+enum { ARG_NONE, ARG_FILE, ARG_NUMBER, ARG_PRINT, ARG_MD, ARG_IMAGE, ARG_THEME, ARG_WORDS, ARG_SAVE, ARG_PAGES };
 
 typedef struct {
     const char *name;
@@ -21,6 +22,18 @@ typedef struct {
     CommandFn fn;
     const char *help;
 } Command;
+
+/* A name typed after a command: "~" expanded, and next to this PDF unless absolute. */
+static void beside(const char *pdf, const char *typed, char *out, size_t cap)
+{
+    char *p = expand_home(typed);
+    const char *slash = strrchr(pdf, '/');
+    if (p[0] == '/' || !slash)
+        snprintf(out, cap, "%s", p);
+    else
+        snprintf(out, cap, "%.*s%s", (int)(slash - pdf) + 1, pdf, p);
+    free(p);
+}
 
 /* :w saves the file; :w name.pdf writes a copy (next to this PDF unless the name has a folder);
  * :w! name.pdf replaces a file that is there. */
@@ -32,14 +45,8 @@ static void write_copy(Window *w, View *v, const char *a, bool overwrite)
         save(w, v);
         return;
     }
-    char *p = expand_home(a);
-    const char *pdf = v->doc->path, *slash = strrchr(pdf, '/');
     char path[4200], err[512];
-    if (p[0] == '/' || !slash)
-        snprintf(path, sizeof path, "%s", p);
-    else
-        snprintf(path, sizeof path, "%.*s%s", (int)(slash - pdf) + 1, pdf, p);
-    free(p);
+    beside(v->doc->path, a, path, sizeof path);
     doc_kill_focus(v->doc);
     if (doc_save_copy(v->doc, path, overwrite, err, sizeof err))
         ui_message_long(w, 5000, "saved a copy: %s", path);
@@ -349,6 +356,71 @@ static void c_extract(Window *w, View *v, const char *a)
     free(pick);
 }
 
+/* The optional "3-7" that starts an argument; all pages without it. Returns the rest, NULL if wrong. */
+static const char *page_range(View *v, const char *a, int *first, int *last)
+{
+    *first = 0, *last = v->doc->npages - 1;
+    size_t n = strcspn(a, " ");
+    char word[64];
+    snprintf(word, sizeof word, "%.*s", (int)n, a);
+    if (!n || strspn(a, "0123456789-") != n) /* a name; but "1,3" is a wrong range, not a file */
+        return isdigit((unsigned char)*a) && !memchr(a, '.', n) ? NULL : a;
+    if (!pages_parse_range(word, v->doc->npages, first, last))
+        return NULL;
+    return a + n + strspn(a + n, " ");
+}
+
+/* "paper.pdf" + tail -> "paper<tail>" */
+static void derived_name(const char *pdf, const char *tail, char *out, size_t cap)
+{
+    size_t n = strlen(pdf);
+    if (n > 4 && !strcasecmp(pdf + n - 4, ".pdf"))
+        n -= 4;
+    snprintf(out, cap, "%.*s%s", (int)n, pdf, tail);
+}
+
+static void c_text(Window *w, View *v, const char *a)
+{
+    int first, last;
+    const char *rest = page_range(v, a, &first, &last);
+    if (!rest) {
+        ui_message(w, "usage: :text [3-7] [file.txt]");
+        return;
+    }
+    char path[4200];
+    if (*rest)
+        beside(v->doc->path, rest, path, sizeof path);
+    else
+        derived_name(v->doc->path, ".txt", path, sizeof path);
+    export_text(w, v, first, last, path);
+}
+
+static void c_images(Window *w, View *v, const char *a)
+{
+    int first, last;
+    const char *rest = page_range(v, a, &first, &last);
+    bool jpg = rest && !strcasecmp(rest, "jpg");
+    if (!rest || (*rest && !jpg && strcasecmp(rest, "png"))) {
+        ui_message(w, "usage: :images [3-7] [png|jpg]");
+        return;
+    }
+    image_export_pages(w, v, first, last, jpg);
+}
+
+static void c_unlock(Window *w, View *v, const char *a)
+{
+    char path[4200], err[4300];
+    if (*a)
+        beside(v->doc->path, a, path, sizeof path);
+    else
+        derived_name(v->doc->path, "-unlocked.pdf", path, sizeof path);
+    doc_kill_focus(v->doc);
+    if (doc_save_unlocked(v->doc, path, err, sizeof err))
+        ui_message_long(w, 6000, "saved without password: %s", path);
+    else
+        ui_message_long(w, 6000, "%s", err);
+}
+
 /* :delete 3-7 */
 static void c_delete_pages(Window *w, View *v, const char *a)
 {
@@ -406,6 +478,9 @@ static const Command commands[] = {
     {"insert", ARG_FILE, c_insert, "insert another PDF after this page (in the grid: after the one selected)"},
     {"append", ARG_FILE, c_append, "add another PDF's pages at the end"},
     {"extract", ARG_WORDS, c_extract, "save pages as a new PDF: :extract 3-7 [file.pdf]"},
+    {"text", ARG_PAGES, c_text, "the text to a file (paper.txt): :text [3-7] [file.txt]"},
+    {"images", ARG_PAGES, c_images, "pages as images (paper-p3.png): :images [3-7] [png|jpg]"},
+    {"unlock", ARG_SAVE, c_unlock, "save a copy without the password (paper-unlocked.pdf)"},
     {"delete", ARG_WORDS, c_delete_pages, "delete pages: :delete 3-7 (u undoes it)"},
     {"bibtex", ARG_NONE, c_bibtex, "copy the paper's BibTeX entry (by its DOI or arXiv number, from the internet)"},
     {"merge", ARG_FILE, c_merge, "bring in a co-author's highlights and comments (without duplicates)"},
@@ -432,7 +507,7 @@ void command_describe(int i, char *keys, size_t cap, const char **text)
 {
     const Command *c = &commands[i];
     snprintf(keys, cap, ":%s%s", c->name,
-             c->arg == ARG_FILE ? " file" : c->arg == ARG_SAVE ? " [file.pdf]" : c->arg == ARG_MD ? " [file.md]" : c->arg == ARG_IMAGE ? " file.png" : c->arg == ARG_THEME ? " [name]" : c->arg == ARG_NUMBER ? " N" : c->arg == ARG_PRINT ? " [options]" : c->arg == ARG_WORDS ? " [words]" : "");
+             c->arg == ARG_FILE ? " file" : c->arg == ARG_SAVE ? " [file.pdf]" : c->arg == ARG_MD ? " [file.md]" : c->arg == ARG_IMAGE ? " file.png" : c->arg == ARG_THEME ? " [name]" : c->arg == ARG_NUMBER ? " N" : c->arg == ARG_PRINT ? " [options]" : c->arg == ARG_WORDS ? " [words]" : c->arg == ARG_PAGES ? " [pages]" : "");
     *text = c->help;
 }
 

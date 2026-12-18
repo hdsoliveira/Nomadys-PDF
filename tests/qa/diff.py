@@ -16,7 +16,7 @@ os.makedirs(work, exist_ok=True)
 fails = 0
 # a highlight over three words with a comment (the text cursor), and a text box (the free cursor)
 NOTE = 'vjjj0veeec{}<Enter><Esc><Esc>'
-BOX = '<C-v>jjjjjjjjjT{}<Esc><Esc>'
+BOX = '<C-v>jjjjjjjjjT{}<Esc><Esc><Esc>'  # written, then out of the free cursor
 CLICK = '<down:520,215><up:520,215>'   # on that text box
 
 

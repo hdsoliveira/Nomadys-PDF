@@ -499,6 +499,17 @@ void doc_undo_clear(Doc *d)
     d->nundo = d->undo_at = 0;
 }
 
+/* A removed annotation can stay in the file when a popup or a reply still points at it:
+ * its words and its picture go first. */
+static void wipe(FPDF_ANNOTATION a)
+{
+    static const char *keys[] = {"Contents", "RC", "T", "Subj", "NomadysTask"};
+    for (size_t i = 0; i < SDL_arraysize(keys); i++)
+        if (FPDFAnnot_HasKey(a, keys[i]))
+            set_string(a, keys[i], "");
+    FPDFAnnot_SetAP(a, FPDF_ANNOT_APPEARANCEMODE_NORMAL, NULL);
+}
+
 /* Closing: deleted annotations were only hidden (for undo); now they go. */
 void doc_purge_deleted(Doc *d)
 {
@@ -514,6 +525,8 @@ void doc_purge_deleted(Doc *d)
             FPDF_ANNOTATION a = FPDFPage_GetAnnot(p, i);
             char mark[8];
             bool gone = a && get_string(a, "NomadysDeleted", mark, sizeof mark) && mark[0] == '1';
+            if (gone)
+                wipe(a);
             if (a)
                 FPDFPage_CloseAnnot(a);
             if (gone) {
@@ -537,6 +550,8 @@ void pdf_strip_deleted(FPDF_DOCUMENT pdf)
             FPDF_ANNOTATION a = FPDFPage_GetAnnot(p, i);
             char mark[8];
             bool gone = a && get_string(a, "NomadysDeleted", mark, sizeof mark) && mark[0] == '1';
+            if (gone)
+                wipe(a);
             if (a)
                 FPDFPage_CloseAnnot(a);
             if (gone)

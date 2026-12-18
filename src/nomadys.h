@@ -33,7 +33,7 @@
  * decoded images (a 24 Mpixel photo is ~70 MB), so few, least recently used
  * first. Rendered pages stay as textures (render.c). */
 #define LOADED_PAGE_CAP 8
-#define NOMADYS_VERSION "0.8.2"
+#define NOMADYS_VERSION "0.8.3"
 #define NOMADYS_AUTHOR "Hugo Oliveira"
 #define NOMADYS_CONTACT "nomadys-pdf@mailbox.org"
 #define NOMADYS_URL "github.com/hdsoliveira/Nomadys-PDF"
@@ -288,6 +288,7 @@ struct Doc {
     uint64_t reload_at;      /* 0 = nothing pending */
     int reload_tries;
     long long saved_mtime_ns; /* our own last save, not an external change */
+    char rescued[4200];      /* where unsaved edits were last kept (doc_rescue) */
     int pages_opened;        /* since the last (re)load: when to compact */
     int save_ms;             /* how long the last save took */
     bool backed_up;          /* the .bak of this session is made */
@@ -312,6 +313,8 @@ void doc_mark_changed(Doc *d, int page);
 void doc_reload_page(Doc *d, int page);                   /* parse it again (stale appearances) */
 bool doc_save(Doc *d, char *err, size_t errlen);
 bool doc_save_copy(Doc *d, const char *path, bool overwrite, char *err, size_t errlen); /* a copy under another name */
+bool doc_rescue(Doc *d); /* unsaved edits to a new file, named in d->rescued */
+bool doc_save_unlocked(Doc *d, const char *path, char *err, size_t errlen);
 void doc_page_images(Doc *d, int i);
 void doc_page_widgets(Doc *d, int i);
 void doc_page_chars(Doc *d, int i);
@@ -542,6 +545,7 @@ struct Window {
     /* comments are edited in a box next to the highlight (comment.c) */
     bool prompt_box;
     bool prompt_secret;      /* a password: shown as dots */
+    bool box_edited;         /* the comment box: something was typed or erased */
     char pending_path[4096]; /* the PDF the password is for */
     int cmdpos;              /* cursor, byte offset into cmd */
     int box_page;            /* -1: centred */
@@ -858,6 +862,8 @@ void help_escape(Window *w);
 void image_insert_file(Window *w, const char *path);
 void image_paste(Window *w);                              /* from the clipboard */
 void image_copy_region(Window *w, View *v, bool to_file); /* y / Y: the marked region as a PNG */
+void image_export_pages(Window *w, View *v, int first, int last, bool jpg); /* :images */
+void export_text(Window *w, View *v, int first, int last, const char *path); /* :text */
 
 /* textbox.c: free text, its letters drawn as shapes */
 #define TEXT_PAD 3.0f
@@ -918,6 +924,7 @@ void session_restore(Window *w);
 void picker_open(Window *w, bool files);                   /* files: \f, every PDF in pdf_dirs */
 void picker_refresh(void);
 int pdf_scan(const char *dirs, char ***paths, long long **when); /* every PDF in pdf_dirs */
+int tex_sandboxed(const char *dir);                       /* npdf --tex-sandbox DIR: pdflatex, shut in */
 int library_worker(const char *dir, int part);            /* npdf --index-worker DIR K */
 void library_open(Window *w, bool notes);                 /* \/ text, \n comments and highlights */
 void library_tasks(Window *w);                            /* :tasks, the tasks to do in every PDF */

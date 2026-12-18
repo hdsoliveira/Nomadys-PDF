@@ -130,7 +130,8 @@ contents, and web links. Web addresses and DOIs written in the text as plain
 words get letters too. Following a link inside the PDF is a jump, so
 `Ctrl-o` comes back. Web links (`http`, `https`, `www.`, `mailto:`, `doi:`)
 open in your browser; links to local files or programs are never run, and they
-are shown and copied to the clipboard instead.
+are shown and copied to the clipboard instead. So is a `mailto:` link with
+anything besides subject, body, cc, bcc and to (it could ask to attach a file).
 
 The **preview** (`F`) shows the target of a link inside the PDF (the
 figure, the equation, the bibliography entry) in a floating window, with a mark in the margin at the exact spot.

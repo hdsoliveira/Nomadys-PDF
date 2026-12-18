@@ -195,8 +195,8 @@ static void detach_doc(Doc *d, bool close)
     free(d->slots);
 }
 
-/* Replaces the document with the new version on disk. Unsaved edits are
- * dropped: the file was rewritten by someone else (e.g. LaTeX). */
+/* Replaces the document with the new version on disk (e.g. LaTeX wrote it).
+ * Unsaved edits are kept in a copy first (doc_rescue); without one, no reload. */
 bool doc_reload(Doc *d)
 {
     FPDF_DOCUMENT pdf = FPDF_LoadDocument(d->path, d->password);
@@ -206,6 +206,15 @@ bool doc_reload(Doc *d)
     }
     if (!pdf)
         return false; /* still being written */
+    d->rescued[0] = 0;
+    doc_kill_focus(d); /* a field being filled counts as an edit */
+    if (d->modified) { /* our unsaved edits go to a file of their own first */
+        render_cancel(d, -1);
+        if (!doc_rescue(d)) {
+            FPDF_CloseDocument(pdf);
+            return false;
+        }
+    }
     detach(d);
     attach(d, pdf);
     d->modified = false;
@@ -230,7 +239,9 @@ void doc_pages_changed(Doc *d)
 {
     render_cancel(d, -1);
     detach_doc(d, false);
+    long long seen = d->saved_mtime_ns;
     attach(d, d->pdf);
+    d->saved_mtime_ns = seen; /* a change by another program must still be noticed */
     new_versions(d);
     doc_mark_changed(d, -1);
 }
@@ -244,7 +255,9 @@ bool doc_replace_pdf(Doc *d, const char *path)
         return false;
     render_cancel(d, -1);
     detach(d);
+    long long seen = d->saved_mtime_ns;
     attach(d, pdf);
+    d->saved_mtime_ns = seen;
     new_versions(d);
     doc_mark_changed(d, -1);
     return true;
@@ -373,8 +386,13 @@ void doc_unref(Doc *d)
         d->modified = was_modified; /* manual saving: purging alone is not an unsaved change */
     if (d->modified && cfg.autosave) {
         char err[256];
-        if (!doc_save(d, err, sizeof err))
+        if (!doc_save(d, err, sizeof err)) {
             fprintf(stderr, "npdf: %s\n", err);
+            if (doc_rescue(d))
+                fprintf(stderr, "npdf: your changes are in %s\n", d->rescued);
+            else
+                fprintf(stderr, "npdf: the changes to %s are lost\n", d->path);
+        }
     }
     detach(d);
     for (int i = 0; i < ndocs; i++) {
@@ -539,14 +557,25 @@ static void scan_deleted(FdWriter *w, const char *p, unsigned long size)
  * a file saves only what is reachable, so removing the annotation is enough. */
 static bool rewrite_without_deleted(int fd, const char *file, const char *password, FdWriter *w)
 {
-    FPDF_DOCUMENT c = FPDF_LoadDocument(file, password);
-    if (!c)
+    /* from memory: PDFium reads lazily, and this same file is overwritten below */
+    off_t len = lseek(fd, 0, SEEK_END);
+    char *data = len > 0 ? xmalloc((size_t)len) : NULL;
+    FPDF_DOCUMENT c = NULL;
+    FILE *in = data ? fopen(file, "rb") : NULL;
+    if (in && fread(data, 1, (size_t)len, in) == (size_t)len)
+        c = FPDF_LoadMemDocument64(data, (size_t)len, password);
+    if (in)
+        fclose(in);
+    if (!c) {
+        free(data);
         return false;
+    }
     pdf_strip_deleted(c);
     bool ok = ftruncate(fd, 0) == 0 && lseek(fd, 0, SEEK_SET) == 0;
     w->failed = false;
     ok = ok && FPDF_SaveAsCopy(c, &w->base, FPDF_NO_INCREMENTAL) && !w->failed;
     FPDF_CloseDocument(c);
+    free(data);
     return ok;
 }
 
@@ -599,7 +628,7 @@ bool pdf_write(FPDF_DOCUMENT pdf, const char *path, bool scrub, char *err, size_
 /* Save to a temporary file, then atomic rename over the original. */
 /* The document as it is now, written to a file (atomically: a temporary
  * file next to it, renamed over it at the end). */
-static bool write_to(Doc *d, const char *path, char *err, size_t errlen)
+static bool write_to(Doc *d, const char *path, bool unlock, char *err, size_t errlen)
 {
     size_t n = strlen(path) + 32;
     char *tmp = xmalloc(n);
@@ -618,10 +647,12 @@ static bool write_to(Doc *d, const char *path, char *err, size_t errlen)
      * every object PDFium has loaded (the page's photos included), so each
      * save made big papers tens of MB larger. Signed PDFs stay incremental,
      * since rewriting them would break the signature. */
-    int mode = FPDF_GetSignatureCount(d->pdf) > 0 ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL;
+    int mode = unlock ? FPDF_REMOVE_SECURITY
+             : FPDF_GetSignatureCount(d->pdf) > 0 ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL;
     bool ok = FPDF_SaveAsCopy(d->pdf, &w.base, mode) && !w.failed;
     /* a signed PDF is only appended to: rewriting it would break the signature */
-    if (ok && w.deleted && mode == FPDF_NO_INCREMENTAL)
+    /* an unlocked copy too: the first pass leaves the old password hashes in it, unused */
+    if (ok && (unlock || (w.deleted && mode != FPDF_INCREMENTAL)))
         ok = rewrite_without_deleted(fd, tmp, d->password, &w);
     ok = ok && pdf_link_replies(fd, d->replies, d->nreplies); /* the /IRT PDFium cannot write */
     ok = ok && fsync(fd) == 0;
@@ -638,6 +669,44 @@ static bool write_to(Doc *d, const char *path, char *err, size_t errlen)
     return true;
 }
 
+/* The document as it is, unsaved edits included, to a new file that replaces nothing:
+ * name.conflict.pdf next to it, or in the data folder when that one cannot be written.
+ * The name is left in d->rescued. */
+bool doc_rescue(Doc *d)
+{
+    const char *slash = strrchr(d->path, '/'), *name = slash ? slash + 1 : d->path;
+    size_t stem = strlen(name);
+    if (stem > 4 && !strcasecmp(name + stem - 4, ".pdf"))
+        stem -= 4;
+    const char *xdg = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
+    char data[2048], err[256];
+    if (xdg && *xdg)
+        snprintf(data, sizeof data, "%s/nomadys-pdf", xdg);
+    else
+        snprintf(data, sizeof data, "%s/.local/share/nomadys-pdf", home ? home : "/tmp");
+    for (int where = 0; where < 2; where++) {
+        if (where)
+            SDL_CreateDirectory(data); /* with its parents */
+        for (int k = 1; k < 100; k++) {
+            char num[16] = "";
+            if (k > 1)
+                snprintf(num, sizeof num, "-%d", k);
+            if (where)
+                snprintf(d->rescued, sizeof d->rescued, "%s/%.*s.conflict%s.pdf", data, (int)stem, name, num);
+            else
+                snprintf(d->rescued, sizeof d->rescued, "%.*s%.*s.conflict%s.pdf", (int)(name - d->path), d->path,
+                         (int)stem, name, num);
+            if (!access(d->rescued, F_OK))
+                continue;
+            if (write_to(d, d->rescued, false, err, sizeof err))
+                return true;
+            break;
+        }
+    }
+    d->rescued[0] = 0;
+    return false;
+}
+
 /* :w file.pdf: a copy under another name (the document stays the one open). */
 bool doc_save_copy(Doc *d, const char *path, bool overwrite, char *err, size_t errlen)
 {
@@ -650,7 +719,22 @@ bool doc_save_copy(Doc *d, const char *path, bool overwrite, char *err, size_t e
                  strrchr(path, '/') ? strrchr(path, '/') + 1 : path);
         return false;
     }
-    return write_to(d, path, err, errlen);
+    return write_to(d, path, false, err, errlen);
+}
+
+/* :unlock: a copy without the password and its restrictions, never over a file. */
+bool doc_save_unlocked(Doc *d, const char *path, char *err, size_t errlen)
+{
+    if (FPDF_GetSecurityHandlerRevision(d->pdf) < 0) {
+        snprintf(err, errlen, "this PDF has no password or restrictions");
+        return false;
+    }
+    if (access(path, F_OK) == 0) {
+        snprintf(err, errlen, "%s already exists: nothing was written, choose another name", path);
+        return false;
+    }
+    render_cancel(d, -1);
+    return write_to(d, path, true, err, errlen);
 }
 
 /* Keeps the file as it is on disk, as name.pdf.bak, before this session's first
@@ -693,9 +777,15 @@ bool doc_save(Doc *d, char *err, size_t errlen)
         snprintf(err, errlen, "save failed: %s is read-only", strrchr(d->path, '/') + 1);
         return false;
     }
+    long long now = file_mtime_ns(d->path);
+    if (now >= 0 && now != d->saved_mtime_ns) { /* written by someone else: not ours to overwrite */
+        d->reload_at = SDL_GetTicks() + 1; /* the reload keeps our edits in a copy */
+        snprintf(err, errlen, "not saved: the file was changed by another program");
+        return false;
+    }
     uint64_t t0 = SDL_GetTicks();
     make_backup(d);
-    if (!write_to(d, d->path, err, errlen))
+    if (!write_to(d, d->path, false, err, errlen))
         return false;
     d->modified = false;
     d->save_ms = (int)(SDL_GetTicks() - t0);

@@ -76,8 +76,13 @@ the line, to fix what you typed.
 |---|---|
 | `:extract 3-7 [file.pdf]` | pages 3–7 as a new PDF |
 | `:delete 3-7` | delete pages (`u` undoes it) |
+| `:text [3-7] [file.txt]` | the text (of those pages) to a file, `paper.txt` by default |
+| `:images [3-7] [png\|jpg]` | whole pages as images, `paper-p3.png`, at `copy_dpi` |
+| `:unlock [file.pdf]` | a copy without the password, `paper-unlocked.pdf` by default |
 | `:insert other.pdf` | insert another PDF after this page |
 | `:append other.pdf` | add another PDF at the end |
+
+None of `:text`, `:images` and `:unlock` replaces a file that is there.
 
 Page ranges can be `5`, `3-7` or `10-` (to the end).
 

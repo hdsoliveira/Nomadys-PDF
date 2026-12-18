@@ -231,7 +231,7 @@ round knob above it to turn it.
 |---|---|
 | `Enter` | save |
 | `Shift-Enter` | new line |
-| `Esc` | cancel |
+| `Esc` | save too (an untouched or emptied box changes nothing) |
 | arrows, `Home`, `End` | move |
 | `Backspace`, `Del` | delete a character |
 | `Ctrl-w` / `Ctrl-u` | delete the word before / everything |

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <strings.h>
 #include <dirent.h>
+#include <errno.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -725,4 +726,43 @@ void response_letter(Window *w, View *v, const char *arg, bool force)
     }
     free(tmp);
     free(path);
+}
+
+/* :text: the text of the pages to a new file, never over one that is there. */
+void export_text(Window *w, View *v, int first, int last, const char *path)
+{
+    const char *name = strrchr(path, '/') ? strrchr(path, '/') + 1 : path;
+    FILE *f = fopen(path, "wx");
+    if (!f) {
+        ui_message_long(w, 6000, errno == EEXIST ? "%s already exists: nothing was written" : "cannot write %s", name);
+        return;
+    }
+    doc_kill_focus(v->doc);
+    render_cancel(v->doc, -1);
+    bool any = false, ok = true;
+    for (int i = first; i <= last; i++) {
+        FPDF_TEXTPAGE tp = doc_text(v->doc, i);
+        int count = tp ? FPDFText_CountChars(tp) : 0;
+        if (count <= 0)
+            continue;
+        unsigned short *u = xmalloc(((size_t)count + 1) * sizeof *u);
+        int got = FPDFText_GetText(tp, 0, count, u);
+        char *s = utf16_to_utf8(u, got > 0 ? got - 1 : 0), *q = s;
+        text_join_hyphens(s);
+        for (const char *p = s; *p; p++)
+            if (*p != '\r')
+                *q++ = *p;
+        *q = 0;
+        ok = fprintf(f, "%s%s\n", any ? "\n" : "", s) >= 0 && ok;
+        any = true;
+        free(s);
+        free(u);
+    }
+    ok = fclose(f) == 0 && ok;
+    if (!ok || !any) {
+        unlink(path);
+        ui_message_long(w, 6000, ok ? "no text in these pages (a scan?): nothing was written" : "cannot write %s", name);
+        return;
+    }
+    ui_message_long(w, 6000, "text saved as %s", name);
 }

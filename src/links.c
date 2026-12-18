@@ -160,6 +160,21 @@ static bool safe_uri(const char *u)
            !strncmp(u, "doi:", 4) || !strncmp(u, "www.", 4);
 }
 
+/* Only the usual headers, spelled out: anything else (attach, or an encoded form of it) is refused. */
+static bool plain_mailto(const char *u)
+{
+    static const char *ok[] = {"subject=", "body=", "cc=", "bcc=", "to=", "in-reply-to="};
+    for (const char *p = strchr(u, '?'); p; p = strchr(p, '&')) {
+        p++;
+        bool known = !*p || *p == '&';
+        for (size_t i = 0; i < sizeof ok / sizeof *ok && !known; i++)
+            known = !strncasecmp(p, ok[i], strlen(ok[i]));
+        if (!known)
+            return false;
+    }
+    return true;
+}
+
 static void open_uri(Window *w, const char *uri)
 {
     char url[1100];
@@ -169,7 +184,7 @@ static void open_uri(Window *w, const char *uri)
         snprintf(url, sizeof url, "https://%s", uri);
     else
         snprintf(url, sizeof url, "%s", uri);
-    bool attaches = !strncmp(uri, "mailto:", 7) && (strcasestr(uri, "attach") || strcasestr(uri, "file:") || strcasestr(uri, "%2F"));
+    bool attaches = !strncmp(uri, "mailto:", 7) && !plain_mailto(uri);
     if (!safe_uri(uri) || attaches) { /* a mailto: link can ask the mail program to attach a file */
         /* file: or program links could run anything: only show and copy them */
         SDL_SetClipboardText(uri);

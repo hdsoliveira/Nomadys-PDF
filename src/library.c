@@ -12,6 +12,7 @@
  * search: a few threads read the index while you type; a newer query stops
  *         an older search. Words match anywhere on the page, in any order
  *         (ASCII case ignored); pages with the words together come first. */
+#include <limits.h>
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
@@ -371,16 +372,20 @@ struct ll_path_beneath { unsigned long long allowed_access; int parent_fd; } __a
 #define LL_READ 0xCull       /* READ_FILE (1 << 2) | READ_DIR (1 << 3) */
 #define LL_ALL 0x1FFFull     /* every filesystem access of the first Landlock version */
 
-static bool landlock_confine(const char *dir)
+typedef struct { const char *path; unsigned long long access; } LLRule;
+
+/* Only what the rules name can be reached afterwards; a path that is not there is skipped. */
+static bool landlock_confine(const LLRule *rules, size_t n)
 {
     struct ll_ruleset_attr attr = {LL_ALL};
     int rs = (int)syscall(__NR_landlock_create_ruleset, &attr, sizeof attr, 0);
     if (rs < 0)
         return false;
     bool ok = true;
-    const struct { const char *path; unsigned long long access; } rules[] = {{"/", LL_READ}, {dir, LL_ALL}};
-    for (size_t i = 0; i < 2; i++) {
+    for (size_t i = 0; i < n; i++) {
         int fd = open(rules[i].path, O_PATH | O_CLOEXEC);
+        if (fd < 0 && errno == ENOENT)
+            continue;
         struct ll_path_beneath pb = {rules[i].access, fd};
         ok = ok && fd >= 0 && syscall(__NR_landlock_add_rule, rs, 1 /* LANDLOCK_RULE_PATH_BENEATH */, &pb, 0) == 0;
         if (fd >= 0)
@@ -421,7 +426,8 @@ static void sandbox_worker(const char *dir)
     if (off && *off == '1')
         return;
     bool nnp = prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0;
-    bool fs = nnp && landlock_confine(dir), net = nnp && seccomp_confine();
+    const LLRule rules[] = {{"/", LL_READ}, {dir, LL_ALL}};
+    bool fs = nnp && landlock_confine(rules, 2), net = nnp && seccomp_confine();
     const char *check = getenv("NPDF_SANDBOX_CHECK");
     if (check && *check == '1') { /* what a hostile PDF could still do */
         int w = open("/tmp/npdf-sandbox-canary", O_WRONLY | O_CREAT | O_EXCL, 0600);
@@ -440,6 +446,52 @@ static void sandbox_worker(const char *dir)
                w >= 0 ? "allowed" : "blocked", e >= 0 ? "allowed" : "blocked", net, s >= 0 ? "allowed" : "blocked");
         fflush(stdout);
     }
+}
+
+/* npdf --tex-sandbox DIR: typesets DIR/job.tex, the text of a comment anyone may have written.
+ * TeX has primitives that openin_any does not cover, so Landlock does the confining: it reads
+ * the system and the TeX trees, and writes only DIR. shortcut: without Landlock (old kernel)
+ * it runs unconfined; refuse instead if that ever has to be ruled out. */
+int tex_sandboxed(const char *dir)
+{
+    const char *home = getenv("HOME");
+    char texmf[4200] = "", var[4200] = "", own[PATH_MAX] = "";
+    if (home && *home) {
+        snprintf(texmf, sizeof texmf, "%s/texmf", home);
+        for (int year = 2018; year < 2040; year++) { /* ~/.texlive2025 and the like */
+            snprintf(var, sizeof var, "%s/.texlive%d", home, year);
+            if (!access(var, F_OK))
+                break;
+        }
+        /* a TeX Live installed in the home folder: its own tree (.../texlive/2025) */
+        char *path = getenv("PATH") ? xstrdup(getenv("PATH")) : NULL;
+        for (char *save = NULL, *p = path ? strtok_r(path, ":", &save) : NULL; p; p = strtok_r(NULL, ":", &save)) {
+            char exe[4200];
+            snprintf(exe, sizeof exe, "%s/pdflatex", p);
+            if (access(exe, X_OK) || !realpath(exe, own))
+                continue;
+            for (int up = 0; up < 3 && strrchr(own, '/'); up++)
+                *strrchr(own, '/') = 0;
+            break;
+        }
+        free(path);
+        size_t h = strlen(home);
+        if (strncmp(own, home, h) || own[h] != '/')
+            own[0] = 0; /* outside the home folder the system rules cover it; never the home itself */
+    }
+    const LLRule rules[] = {{"/usr", LL_READ | 1}, {"/bin", LL_READ | 1}, {"/lib", LL_READ | 1},
+                            {"/lib64", LL_READ | 1}, {"/opt", LL_READ | 1}, {"/nix", LL_READ | 1},
+                            {"/gnu", LL_READ | 1}, {"/etc", LL_READ}, {"/var/lib/texmf", LL_READ},
+                            {"/var/cache/fonts", LL_READ}, {"/proc/self", LL_READ},
+                            {texmf, LL_READ}, {var, LL_READ}, {own, LL_READ | 1},
+                            {"/dev/null", 2 | 4}, {dir, LL_ALL & ~1ull}};
+    if (chdir(dir) != 0)
+        return 127;
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0)
+        landlock_confine(rules, sizeof rules / sizeof *rules);
+    execlp("pdflatex", "pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "job.tex",
+           (char *)NULL);
+    return 127;
 }
 
 /* npdf --index-worker DIR K: the files whose path hash % WORKERS is K. */

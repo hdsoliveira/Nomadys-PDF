@@ -495,9 +495,9 @@ static const void *clip_data(void *userdata, const char *mime, size_t *size)
 
 static void clip_cleanup(void *userdata) { (void)userdata; }
 
-/* The region at copy_dpi as PNG bytes, in the page's own colours (a slide
+/* The region at copy_dpi as PNG (or JPEG) bytes, in the page's own colours (a slide
  * wants the figure as printed, not the dark mode). */
-static bool region_png(View *v, int page, PRect r, Bytes *out, int *ow, int *oh, int *dpi)
+static bool region_image(View *v, int page, PRect r, bool jpg, Bytes *out, int *ow, int *oh, int *dpi)
 {
     FPDF_PAGE p = doc_page(v->doc, page);
     if (!p)
@@ -527,7 +527,8 @@ static bool region_png(View *v, int page, PRect r, Bytes *out, int *ow, int *oh,
         }
     FPDFBitmap_Destroy(bmp);
     *out = (Bytes){0};
-    bool ok = stbi_write_png_to_func(put_bytes, out, w, h, 3, rgb, w * 3) != 0;
+    bool ok = (jpg ? stbi_write_jpg_to_func(put_bytes, out, w, h, 3, rgb, IMAGE_JPEG_QUALITY)
+                   : stbi_write_png_to_func(put_bytes, out, w, h, 3, rgb, w * 3)) != 0;
     free(rgb);
     *ow = w, *oh = h, *dpi = (int)(scale * 72 + 0.5f);
     memory_freed = true;
@@ -545,7 +546,7 @@ void image_copy_region(Window *w, View *v, bool to_file)
     }
     Bytes png;
     int iw, ih, dpi;
-    if (!region_png(v, page, r, &png, &iw, &ih, &dpi)) {
+    if (!region_image(v, page, r, false, &png, &iw, &ih, &dpi)) {
         ui_message(w, "cannot draw that region");
         return;
     }
@@ -591,4 +592,45 @@ SDL_Surface *image_surface(const unsigned char *data, size_t len)
             memcpy((uint8_t *)s->pixels + (size_t)y * s->pitch, px + (size_t)y * w * 4, (size_t)w * 4);
     stbi_image_free(px);
     return s;
+}
+
+/* :images: whole pages at copy_dpi, next to the PDF (paper-p3.png). All or
+ * none of the names must be free, so no file is ever replaced.
+ * shortcut: draws on the main thread; move to a worker if long books stall the window. */
+void image_export_pages(Window *w, View *v, int first, int last, bool jpg)
+{
+    const char *pdf = v->doc->path, *ext = jpg ? "jpg" : "png";
+    size_t n = strlen(pdf);
+    if (n > 4 && !strcasecmp(pdf + n - 4, ".pdf"))
+        n -= 4;
+    char path[4200];
+    for (int i = first; i <= last; i++) {
+        snprintf(path, sizeof path, "%.*s-p%d.%s", (int)n, pdf, i + 1, ext);
+        if (!access(path, F_OK)) {
+            const char *name = strrchr(path, '/') ? strrchr(path, '/') + 1 : path;
+            ui_message_long(w, 6000, "%s already exists: nothing was written", name);
+            return;
+        }
+    }
+    doc_kill_focus(v->doc);
+    render_cancel(v->doc, -1);
+    for (int i = first; i <= last; i++) {
+        Bytes img = {0};
+        int iw, ih, dpi;
+        PRect all = {.l = 0, .t = v->doc->ph[i], .r = v->doc->pw[i], .b = 0};
+        snprintf(path, sizeof path, "%.*s-p%d.%s", (int)n, pdf, i + 1, ext);
+        bool ok = region_image(v, i, all, jpg, &img, &iw, &ih, &dpi);
+        FILE *f = ok ? fopen(path, "wbx") : NULL;
+        ok = f && fwrite(img.data, 1, img.len, f) == img.len;
+        ok = f && fclose(f) == 0 && ok;
+        free(img.data);
+        if (!ok) {
+            if (f)
+                unlink(path); /* half a picture would block the next run */
+            ui_message_long(w, 6000, "stopped at page %d: cannot write the image", i + 1);
+            return;
+        }
+    }
+    int count = last - first + 1;
+    ui_message_long(w, 6000, "%d page%s saved as %s next to the PDF", count, count == 1 ? "" : "s", ext);
 }

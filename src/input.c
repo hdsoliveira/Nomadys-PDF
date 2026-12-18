@@ -1462,7 +1462,7 @@ int help_lines(HelpLine **out)
         {"$...$", "an equation, typeset by LaTeX as you write"}, {"$$...$$", "an equation on its own line"},
         {"\\$", "a dollar sign"},
         {"Writing", NULL},
-        {"Enter", "save"}, {"Shift-Enter", "new line"}, {"Esc", "cancel"},
+        {"Enter", "save"}, {"Shift-Enter", "new line"}, {"Esc", "save too (an untouched or emptied box changes nothing)"},
         {"arrows Home End", "move (a formula shows its source with the cursor inside)"},
         {"BS Del", "delete a character"}, {"Ctrl-w", "delete the word before the cursor"},
         {"Ctrl-u", "delete everything"}, {"Ctrl-v", "paste"},

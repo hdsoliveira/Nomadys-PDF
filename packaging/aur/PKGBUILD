@@ -1,6 +1,6 @@
 # Maintainer: Hugo de Souza Oliveira <nomadys-pdf@mailbox.org>
 pkgname=nomadys-pdf
-pkgver=0.8.2
+pkgver=0.8.3
 pkgrel=1
 pkgdesc='Keyboard-driven PDF reader for research: vim keys, highlights, LaTeX comments, SyncTeX'
 arch=('x86_64')

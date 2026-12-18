@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.3
+- **Unsaved notes survive another program writing the file** (LaTeX, a sync tool): they go to `name.conflict.pdf` before the new
+  version is loaded, and a save never overwrites a change it has not seen.
+- **A save that fails no longer loses notes on close**: `:q` stays and says why; closing anyway leaves them in a
+  `.conflict.pdf` copy, in the data folder when the PDF's folder cannot be written.
+- **Security:** equations are typeset with TeX shut in by Landlock, so a comment in a hostile PDF cannot make it read your
+  files; the words of a deleted comment no longer stay in the file when it had a popup or a reply; a `mailto:` link with any
+  header other than the usual ones is copied, not opened.
+- **`Esc` no longer throws a comment away**: it saves, like `Enter`. Closing the window with the box open saves it too, and
+  if the PDF is reloaded meanwhile, what you typed goes to the clipboard.
+- **Saving after deleting a note could damage the PDF.** With a highlight, comment or image deleted, `:w`, the autosave and
+  `:extract` could write a file with objects missing (seen on a 400-page PDF).
+- `:text` saves the text of the PDF (or of some pages) to a file.
+- `:images` saves whole pages as PNG or JPEG.
+- `:unlock` saves a copy of a protected PDF without its password.
+
 ## 0.8.2
 - **Equations in comments work again.** In every release so far, no new formula could be typeset when the cache is in a hidden folder
   such as `~/.cache`, which is the default, and the comment showed "LaTeX

@@ -100,11 +100,20 @@ $$\sigma = E\,\varepsilon$$
 |---|---|
 | `Enter` | save |
 | `Shift-Enter` | new line |
-| `Esc` | cancel (the comment stays as it was) |
+| `Esc` | save too: what you typed is never thrown away |
 | arrows, `Home`, `End` | move; an equation shows its LaTeX while the cursor is inside it |
 | `Backspace`, `Del` | delete a character |
 | `Ctrl-w` / `Ctrl-u` | delete the word before / everything |
 | `Ctrl-v` | paste |
+
+`Esc` on a box you did not touch, or emptied, leaves the comment as it was. To
+remove a comment, empty it and press `Enter`; `u` brings it back and `Ctrl-r`
+removes it again.
+
+If another program writes the PDF while you have unsaved notes, they are first
+kept in `name.conflict.pdf`; bring them into the new version with
+`:merge name.conflict.pdf`. The same copy is made when a save fails and you
+close anyway (in `~/.local/share/nomadys-pdf/` if the folder cannot be written).
 
 - `\$` writes a literal dollar sign.
 - Errors appear under the text ("LaTeX: Undefined control sequence.").
@@ -113,6 +122,9 @@ $$\sigma = E\,\varepsilon$$
   typeset only once.
 - Your own macros go in `~/.config/nomadys-pdf/math.tex`, for example
   `\newcommand{\R}{\mathbb{R}}`.
+- TeX runs shut in (Linux Landlock): it reads the system, the TeX trees and
+  `~/texmf`, and writes only in its own folder, since a comment may come from
+  anyone. Macros that `\input` a file from elsewhere do not work.
 - Without TeX Live, comments still work and equations stay as written.
 
 The comment is stored as the text you typed, so other readers show

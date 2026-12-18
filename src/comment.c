@@ -360,6 +360,7 @@ void comment_draw(Window *w, const char *text)
 void comment_editor_open(Window *w, int page, PRect anchor)
 {
     w->prompt_box = true;
+    w->box_edited = false;
     w->cmdpos = w->cmdlen;
     w->box_page = page;
     w->box_anchor = anchor;
@@ -449,6 +450,7 @@ static void insert(Window *w, const char *s)
     memcpy(w->cmd + w->cmdpos, s, n);
     w->cmdlen += (int)n;
     w->cmdpos += (int)n;
+    w->box_edited = true;
 }
 
 void comment_editor_insert(Window *w, const char *text) { insert(w, text); }
@@ -476,6 +478,7 @@ static void erase(Window *w, int from, int to)
     memmove(w->cmd + from, w->cmd + to, (size_t)(w->cmdlen - to) + 1);
     w->cmdlen -= to - from;
     w->cmdpos = from;
+    w->box_edited = true;
 }
 
 static void vertical(Window *w, int dir, bool to_edge)
@@ -504,10 +507,12 @@ static void vertical(Window *w, int dir, bool to_edge)
 bool comment_editor_key(Window *w, const char *tok)
 {
     w->redraw = true;
-    if (!strcmp(tok, "<Esc>")) {
+    /* Esc keeps what was typed, like Enter. Untouched or emptied, it leaves the comment as it was:
+     * only Enter on an empty box removes one. */
+    if (!strcmp(tok, "<Esc>") && (!w->box_edited || !w->cmdlen)) {
         w->mode = w->prompt_return;
         ui_message(w, "comment not changed");
-    } else if (!strcmp(tok, "<Enter>")) {
+    } else if (!strcmp(tok, "<Esc>") || !strcmp(tok, "<Enter>")) {
         w->mode = w->prompt_return;
         char *text = xstrdup(w->cmd);
         w->prompt_done(w, text);

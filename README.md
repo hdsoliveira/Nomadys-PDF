@@ -111,6 +111,8 @@ you go.
   delete, turn, move them with the arrows, or save just those as a new PDF;
   insert another PDF
 - forms, printing through CUPS, password-protected and signed PDFs
+- `:text` saves the text to a file, `:images` whole pages as PNG or JPEG, and
+  `:unlock` a copy without the password
 - light on memory, and fast on heavy pages (they render a slice at a time)
 
 ## See it
@@ -141,9 +143,9 @@ Linux (Wayland or X11). The easiest ways come from the
 
 | | |
 |---|---|
-| **Debian, Ubuntu, Linux Mint, Pop!_OS** | `sudo apt install ./nomadys-pdf_0.8.2_amd64.deb` |
-| **Any distribution** | the AppImage, with `chmod +x Nomadys-PDF-0.8.2-x86_64.AppImage` and then run it |
-| **Arch Linux** | `sudo pacman -U nomadys-pdf-0.8.2-1-x86_64.pkg.tar.zst` (the AUR package comes later) |
+| **Debian, Ubuntu, Linux Mint, Pop!_OS** | `sudo apt install ./nomadys-pdf_0.8.3_amd64.deb` |
+| **Any distribution** | the AppImage, with `chmod +x Nomadys-PDF-0.8.3-x86_64.AppImage` and then run it |
+| **Arch Linux** | `sudo pacman -U nomadys-pdf-0.8.3-1-x86_64.pkg.tar.zst` (the AUR package comes later) |
 
 Every file there has a SHA-256 in `SHA256SUMS`. Tried on Ubuntu 22.04 and
 24.04, Debian 12 and 13, Fedora, Arch and openSUSE Tumbleweed, under X11 and

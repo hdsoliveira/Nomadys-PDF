@@ -164,18 +164,19 @@ static void start_job(MathEntry *e)
             preamble, e->display ? "\\displaystyle " : "", e->src);
     fclose(f);
     /* run inside the folder, by name: paranoid TeX refuses a path through a hidden one (~/.cache) */
-    char *argv[] = {"pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "job.tex", NULL};
+    /* through ourselves: the child is confined before pdflatex starts, and runs inside the folder
+     * by name (paranoid TeX refuses a path through a hidden one, ~/.cache) */
+    char *argv[] = {"npdf", "--tex-sandbox", dir, NULL};
     posix_spawn_file_actions_t fa;
     posix_spawn_file_actions_init(&fa);
-    posix_spawn_file_actions_addchdir_np(&fa, dir);
     posix_spawn_file_actions_addopen(&fa, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_addopen(&fa, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
     posix_spawn_file_actions_addopen(&fa, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
-    int err = posix_spawnp(&e->pid, "pdflatex", &fa, NULL, argv, environ);
+    int err = posix_spawn(&e->pid, "/proc/self/exe", &fa, NULL, argv, environ);
     posix_spawn_file_actions_destroy(&fa);
     if (err) {
         e->state = M_FAILED;
-        snprintf(e->err, sizeof e->err, "pdflatex not found: install TeX Live to see equations");
+        snprintf(e->err, sizeof e->err, "cannot start LaTeX");
         return;
     }
     e->state = M_RUNNING;
@@ -231,6 +232,8 @@ static void finish_job(MathEntry *e, int status)
         e->state = M_FAILED;
         if (status < 0)
             snprintf(e->err, sizeof e->err, "LaTeX took too long");
+        else if (status == 127)
+            snprintf(e->err, sizeof e->err, "pdflatex not found: install TeX Live to see equations");
         else
             log_error(log, e->err, sizeof e->err);
     }

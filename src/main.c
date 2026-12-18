@@ -173,14 +173,25 @@ static int views_of(Doc *d)
     return n;
 }
 
-static bool unsaved_would_be_lost(Window *w, View *only)
+/* With autosave the save is tried now, while a failure can still be shown. */
+static bool unsaved_would_be_lost(Window *w, View *only, char *why, size_t cap)
 {
-    if (cfg.autosave)
-        return false;
     for (int k = 0; k < w->ntabs; k++) {
         View *v = w->tabs[k];
-        if ((!only || v == only) && v->doc->modified && views_of(v->doc) == 1)
+        if ((only && v != only) || views_of(v->doc) != 1)
+            continue;
+        doc_kill_focus(v->doc);
+        if (!v->doc->modified)
+            continue;
+        if (!cfg.autosave) {
+            snprintf(why, cap, "unsaved changes: Ctrl-s saves, repeat to discard");
             return true;
+        }
+        char err[400];
+        if (!doc_save(v->doc, err, sizeof err)) {
+            snprintf(why, cap, "%s   (repeat to close: your changes go to a .conflict.pdf copy)", err);
+            return true;
+        }
     }
     return false;
 }
@@ -188,10 +199,11 @@ static bool unsaved_would_be_lost(Window *w, View *only)
 bool confirm_close(Window *w, View *only)
 {
     uint64_t now = SDL_GetTicks();
-    if (!unsaved_would_be_lost(w, only) || now < w->quit_warned)
+    char why[600];
+    if (now < w->quit_warned || !unsaved_would_be_lost(w, only, why, sizeof why))
         return true;
     w->quit_warned = now + 4000;
-    ui_message(w, "unsaved changes: Ctrl-s saves, repeat to discard");
+    ui_message_long(w, 4000, "%s", why);
     return false;
 }
 
@@ -523,11 +535,13 @@ static void file_changed(int wd, const char *name)
 /* The document shown in the focused view was replaced: what the window holds
  * about it (a page in the grid, an object being moved, a note in the panel)
  * may name pages or notes that no longer exist. */
-static void reload_reset_window(Window *w, bool dropped)
+static void reload_reset_window(Window *w, const char *dropped)
 {
     if (prompt_uses_document(w)) {
         command_complete_reset(w);
-        ui_message(w, "PDF reloaded: edit cancelled");
+        /* the note it was for may not be there anymore: the words are not thrown away */
+        bool kept = w->prompt_box && w->box_edited && w->cmdlen && SDL_SetClipboardText(w->cmd);
+        ui_message_long(w, 6000, kept ? "PDF reloaded: what you typed is on the clipboard" : "PDF reloaded: edit cancelled");
         w->mode = MODE_NORMAL;
     } else if (w->mode == MODE_PREVIEW) {
         preview_close(w); /* the target may have moved */
@@ -537,7 +551,7 @@ static void reload_reset_window(Window *w, bool dropped)
         w->prompt_return = MODE_NORMAL; /* e.g. ':' typed from the panel */
     }
     if (dropped)
-        ui_message_long(w, 6000, "PDF changed on disk: your unsaved edits were dropped");
+        ui_message_long(w, 10000, "PDF changed on disk: your unsaved edits are in %s", dropped);
 }
 
 static void reload_due(uint64_t now, int *wait)
@@ -556,12 +570,12 @@ static void reload_due(uint64_t now, int *wait)
             d->reload_at = 0; /* our own save, or the file is gone for now */
             continue;
         }
-        bool dropped = d->modified; /* edits not yet saved are lost with the old version */
         if (!doc_reload(d)) {
             d->reload_at = ++d->reload_tries < 40 ? now + 250 : 0;
             continue;
         }
         d->reload_at = 0;
+        const char *dropped = !d->rescued[0] ? NULL : strrchr(d->rescued, '/') ? strrchr(d->rescued, '/') + 1 : d->rescued;
         for (int k = 0; k < nwindows; k++) {
             Window *w = windows[k];
             if (w->split && w->split->doc == d) {
@@ -587,6 +601,13 @@ static void reload_due(uint64_t now, int *wait)
 static struct Pan { bool on; Window *w; float x, y; } pan;
 static Window *shift_rect;
 
+/* A comment still being typed when the window is closed is saved, as with Esc. */
+static void keep_comment(Window *w)
+{
+    if (w->mode == MODE_PROMPT && w->prompt_box)
+        input_token(w, "<Esc>");
+}
+
 static void handle_event(SDL_Event *e)
 {
     Window *w = NULL;
@@ -610,12 +631,17 @@ static void handle_event(SDL_Event *e)
     }
     switch (e->type) {
     case SDL_EVENT_QUIT:
+        for (int i = 0; i < nwindows; i++)
+            keep_comment(windows[i]);
         while (nwindows)
             close_window(windows[0]);
         return;
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        if ((w = window_by_id(e->window.windowID)) && confirm_close(w, NULL))
-            close_window(w);
+        if ((w = window_by_id(e->window.windowID))) {
+            keep_comment(w);
+            if (confirm_close(w, NULL))
+                close_window(w);
+        }
         return;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
     case SDL_EVENT_WINDOW_RESIZED:
@@ -1162,6 +1188,8 @@ int main(int argc, char **argv)
         if (all)
             return 0;
     }
+    if (argc == 3 && !strcmp(argv[1], "--tex-sandbox")) /* one equation (math.c) */
+        return tex_sandboxed(argv[2]);
     if (argc == 4 && !strcmp(argv[1], "--index-worker")) { /* the library index, a process apart (library.c) */
         config_load();
         FPDF_LIBRARY_CONFIG lib = {.version = 2};

@@ -67,6 +67,10 @@ hidden) or, when started from a terminal, in the terminal. The password is
 kept in memory only, to reload and save the file (which stays encrypted),
 and wiped when the PDF is closed. It is never written anywhere.
 
+`:unlock` saves a copy without the password and the restrictions
+(`paper-unlocked.pdf`, or the name you give). The original stays as it is. A
+digital signature does not stay valid in that copy.
+
 ## Signed PDFs
 
 Digitally signed PDFs keep their signature valid, because changes (highlights, form
